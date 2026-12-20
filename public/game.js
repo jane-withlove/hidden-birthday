@@ -617,8 +617,8 @@
   const savePl = () => ls.set('hb_play', JSON.stringify(PL));
   const m1 = () => !!(ls.get('hb_m1') || ls.get('hb_rsvp') || window.__hbM1);
   const m2 = () => !!pl().m2;
-  // 점검용: 주소 뒤에 ?test=1 을 붙이면 횟수 제한 없이 플레이 (기기에 저장하지 않음)
-  const TEST = (() => { try { return new URLSearchParams(location.search).get('test') === '1'; } catch { return false; } })();
+  // 점검용: 주소 뒤에 ?test 또는 ?test=1 을 붙이면 횟수 제한 없이 플레이 (기기에 저장하지 않음)
+  const TEST = (() => { try { const v = new URLSearchParams(location.search).get('test'); return v !== null && v !== '0'; } catch { return false; } })();
   const unlimited = () => TEST || (m1() && m2());
   const allowance = () => FREE + PER_MISSION * ((m1() ? 1 : 0) + (m2() ? 1 : 0)) + pl().wait;
   function playsLeft() {
