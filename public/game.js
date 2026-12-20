@@ -33,6 +33,7 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  const L = (ko, en) => (window.L ? window.L(ko, en) : ko);
   const SND = (n) => { if (window.HB_SND) window.HB_SND.sfx(n); };
   const api = (p, o) => (window.HB_API ? window.HB_API(p, o) : Promise.resolve({ ok: false }));
   const FONT = "'Noto Serif KR','Noto Serif CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
@@ -441,7 +442,7 @@
     $('gBar').style.width = (dist / TOTAL * 100) + '%';
     $('gRunner').style.left = (dist / TOTAL * 100) + '%';
     const s = secAt(dist).name;
-    if (s !== curSec) { curSec = s; const el = $('gSec'); el.textContent = '📍 ' + s; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    if (s !== curSec) { curSec = s; const el = $('gSec'); el.textContent = '📍 ' + (window.HB_tw ? window.HB_tw(s) : s); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   }
 
   function endGame(fin) {
@@ -450,18 +451,18 @@
     if (fin) dist = TOTAL;
     hud();
     dashLeft = 0; boostLeft = 0; fxClass();
-    $('gOverTitle').textContent = fin ? '🏁 separates 도착!' : '앗, 부딪혔어요!';
-    $('gOverSub').textContent = fin ? '완주 기록' : `separates까지 ${TOTAL - Math.floor(dist)}m 남았어요`;
+    $('gOverTitle').textContent = fin ? L('🏁 separates 도착!', '🏁 You made it to separates!') : L('앗, 부딪혔어요!', 'Oops, wipeout!');
+    $('gOverSub').textContent = fin ? L('완주 기록', 'Your time') : L(`separates까지 ${TOTAL - Math.floor(dist)}m 남았어요`, `Only ${TOTAL - Math.floor(dist)}m to go!`);
     $('gFinal').textContent = fin ? fmt(record()) : Math.floor(dist) + 'm';
     $('gBreak').textContent = fin
-      ? `주행 ${fmt(runT)}`
-      : '완주해야 기록이 남아요. 다시 도전!';
+      ? L(`주행 ${fmt(runT)}`, `Run time ${fmt(runT)}`)
+      : L('완주해야 기록이 남아요. 다시 도전!', 'Finish the run to make the board. Go again!');
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
     $('gSaveBox').hidden = !fin || !!window.HB_closed;
-    if (fin && window.HB_closed) $('gSaveMsg').textContent = '🏁 12/25 오전 11시에 기록이 마감됐어요. 현장에서 만나요!';
+    if (fin && window.HB_closed) $('gSaveMsg').textContent = L('🏁 12/25 오전 11시에 기록이 마감됐어요. 현장에서 만나요!', '🏁 The leaderboard closed Dec 25, 11 AM. See you at the party!');
     $('gPhoto').hidden = !fin;
     const l = playsLeft();
-    $('gRetry').textContent = l === Infinity ? '다시 달리기 ∞' : l > 0 ? `다시 달리기 (${l}/${allowance()})` : '🔒 다시 달리기';
+    $('gRetry').textContent = retryText(l);
     setTimeout(() => { $('gOver').hidden = false; loadRank(); }, fin ? 1200 : 700);
   }
 
@@ -553,7 +554,7 @@
   // ---------- 랭킹 ----------
   function renderRank(top, mine) {
     const ol = $('gRank'); ol.textContent = '';
-    if (!top || !top.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = '아직 기록이 없어요. 첫 1등이 되어보세요!'; ol.appendChild(li); return; }
+    if (!top || !top.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = L('아직 기록이 없어요. 첫 1등이 되어보세요!', 'No runs yet. Grab the #1 spot!'); ol.appendChild(li); return; }
     top.forEach((r, i) => {
       const li = document.createElement('li'); if (mine && r.name === mine) li.className = 'me';
       const a = document.createElement('span'); a.className = 'rk'; a.textContent = i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1);
@@ -577,29 +578,29 @@
   function showCode(name, code) {
     const box = $('gCode'); if (!box) return;
     box.textContent = '';
-    const a = document.createElement('span'); a.className = 'cl'; a.textContent = `🔑 ${name}님의 인증코드`;
+    const a = document.createElement('span'); a.className = 'cl'; a.textContent = L(`🔑 ${name}님의 인증코드`, `🔑 ${name}'s winner code`);
     const b = document.createElement('b'); b.textContent = code;
-    const c = document.createElement('span'); c.className = 'ch'; c.textContent = '1등이면 현장에서 보여주세요 · 캡처 필수!';
+    const c = document.createElement('span'); c.className = 'ch'; c.textContent = L('1등이면 현장에서 보여주세요 · 캡처 필수!', 'Show this at the party if you’re #1 · screenshot it!');
     box.append(a, b, c); box.hidden = false;
   }
   async function save() {
     const name = $('gName').value.trim().replace(/\s+/g, ' ').slice(0, 10);
-    if (!name) { $('gSaveMsg').textContent = '닉네임을 입력해 주세요.'; $('gName').focus(); return; }
+    if (!name) { $('gSaveMsg').textContent = L('닉네임을 입력해 주세요.', 'Enter a nickname first.'); $('gName').focus(); return; }
     if (!finished) return;
-    $('gSave').disabled = true; $('gSaveMsg').textContent = '기록 남기는 중…';
+    $('gSave').disabled = true; $('gSaveMsg').textContent = L('기록 남기는 중…', 'Saving your run…');
     try { localStorage.setItem('hb_nick', name); } catch {}
     const st = runReq ? await runReq : null;
-    if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = '출발 기록을 확인하지 못했어요. 다시 달려 주세요.'; return; }
+    if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = L('출발 기록을 확인하지 못했어요. 다시 달려 주세요.', 'We missed your start. Run it again!'); return; }
     const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, dashes, passed, finished: true };
     const r = await api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.ok) {
       runReq = null;
-      $('gSaveMsg').textContent = r.best < r.record ? `최고 기록 ${fmt(r.best / 1000)} 유지 중 · 현재 ${r.rank}위` : `${r.rank}위로 기록됐어요! (참가 ${r.players}명)`;
+      $('gSaveMsg').textContent = r.best < r.record ? L(`최고 기록 ${fmt(r.best / 1000)} 유지 중 · 현재 ${r.rank}위`, `Your best is still ${fmt(r.best / 1000)} · you're #${r.rank}`) : L(`${r.rank}위로 기록됐어요! (참가 ${r.players}명)`, `You're #${r.rank}! (${r.players} players)`);
       $('gSaveBox').hidden = true; loadRank(name);
       if (r.code) { try { localStorage.setItem('hb_mine', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
       if (window.HB_refreshTop) window.HB_refreshTop();
     } else {
-      $('gSaveMsg').textContent = (r && r.error) || '잠시 후 다시 시도해 주세요.';
+      $('gSaveMsg').textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.');
       if (r && r.closed) { window.HB_closed = true; $('gSaveBox').hidden = true; }
       else { $('gSave').disabled = false; if (r && r.taken) { $('gName').select(); } }
     }
@@ -629,10 +630,11 @@
     if (Date.now() - P.lockAt >= LOCK_MS) { P.wait++; P.lockAt = 0; savePl(); return 1; }   // 5분 기다리면 1판
     return 0;
   }
+  function retryText(l) { return l === Infinity ? L('다시 달리기 ∞', 'Run again ∞') : l > 0 ? L(`다시 달리기 (${l}/${allowance()})`, `Run again (${l}/${allowance()})`) : L('🔒 다시 달리기', '🔒 Run again'); }
   function leftText() {
     const l = playsLeft();
-    if (TEST) return '🧪 테스트 모드 · 무제한';
-    return l === Infinity ? '🎮 무제한 플레이 ∞' : `🎮 남은 기회 ${l}/${allowance()}`;
+    if (TEST) return L('🧪 테스트 모드 · 무제한', '🧪 Test mode · unlimited');
+    return l === Infinity ? L('🎮 무제한 플레이 ∞', '🎮 Unlimited runs ∞') : L(`🎮 남은 기회 ${l}/${allowance()}`, `🎮 Runs left ${l}/${allowance()}`);
   }
   function begin() {
     if (playsLeft() <= 0) { showLock(); return; }
@@ -648,8 +650,8 @@
     // 1등과의 차이
     let mine = null; try { mine = JSON.parse(ls.get('hb_mine') || 'null'); } catch {}
     const top = window.__hbTop, gap = $('gLockGap');
-    if (mine && mine.best && top && top.ms && mine.name !== top.name) { gap.textContent = `1등 기록 ${fmt(top.ms / 1000)}까지 ${((mine.best - top.ms) / 1000).toFixed(3)}초!`; gap.hidden = false; }
-    else if (mine && top && mine.name === top.name) { gap.textContent = '👑 지금 1등이에요! 자리를 지켜보세요'; gap.hidden = false; }
+    if (mine && mine.best && top && top.ms && mine.name !== top.name) { gap.textContent = L(`1등 기록 ${fmt(top.ms / 1000)}까지 ${((mine.best - top.ms) / 1000).toFixed(3)}초!`, `You're ${((mine.best - top.ms) / 1000).toFixed(3)}s off #1 (${fmt(top.ms / 1000)})!`); gap.hidden = false; }
+    else if (mine && top && mine.name === top.name) { gap.textContent = L('👑 지금 1등이에요! 자리를 지켜보세요', '👑 You’re #1 right now! Hold the spot'); gap.hidden = false; }
     else gap.hidden = true;
     clearInterval(lockTimer);
     const tick = () => {
@@ -664,7 +666,7 @@
     if ($('game').hidden) return;
     $('gLock').hidden = true; reset(); state = 'ready'; $('gReady').hidden = false; $('gLeftR').textContent = (msg ? msg + ' · ' : '') + leftText();
   }
-  window.HB_missionUpdate = () => { window.__hbM1 = true; if (state === 'locked' && playsLeft() > 0) unlockToReady('🎉 +3판'); };
+  window.HB_missionUpdate = () => { window.__hbM1 = true; if (state === 'locked' && playsLeft() > 0) unlockToReady(L('🎉 +3판', '🎉 +3 runs')); };
 
   // 친구 초대 (공유 버튼을 누르면 미션 완료)
   function myRef() {
@@ -673,9 +675,9 @@
     return r;
   }
   async function invite(msgEl) {
-    const ref = myRef(), url = location.href.split(/[?#]/)[0] + '?ref=' + ref;
+    const ref = myRef(), url = location.href.split(/[?#]/)[0] + '?ref=' + ref + (window.HB_lang && window.HB_lang() === 'en' ? '&lang=en' : '');
     let mine = null; try { mine = JSON.parse(ls.get('hb_mine') || 'null'); } catch {}
-    const text = mine && mine.best ? `생일파티 오픈런 내 기록 ${fmt(mine.best / 1000)} 깨볼 사람? 🏃 1등은 현장 선물!` : '생일파티 오픈런! 뚝섬역 → 파티장 달리기 1등은 현장 선물 🏃';
+    const text = mine && mine.best ? L(`생일파티 오픈런 내 기록 ${fmt(mine.best / 1000)} 깨볼 사람? 🏃 1등은 현장 선물!`, `My Birthday Party Rush time: ${fmt(mine.best / 1000)}. Think you can beat it? 🏃 #1 gets a gift at the party!`) : L('생일파티 오픈런! 뚝섬역 → 파티장 달리기 1등은 현장 선물 🏃', 'Birthday Party Rush! Race from Ttukseom Station to the party. #1 gets a gift 🏃');
     let ok = false;
     if (navigator.share) {
       try { await navigator.share({ title: 'THE HIDDEN BIRTHDAY', text, url }); ok = true; }
@@ -684,9 +686,9 @@
     if (!ok) {
       try { await navigator.clipboard.writeText(text + '\n' + url); ok = true; }
       catch { const ta = document.createElement('textarea'); ta.value = text + '\n' + url; document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch {} ta.remove(); }
-      if (ok && msgEl) msgEl.textContent = '초대 링크를 복사했어요. 친구에게 붙여넣어 보내주세요!';
+      if (ok && msgEl) msgEl.textContent = L('초대 링크를 복사했어요. 친구에게 붙여넣어 보내주세요!', 'Invite link copied! Paste it to a friend.');
     }
-    if (!ok) { if (msgEl) msgEl.textContent = '공유하지 못했어요. 주소창 링크를 직접 보내주세요.'; return false; }
+    if (!ok) { if (msgEl) msgEl.textContent = L('공유하지 못했어요. 주소창 링크를 직접 보내주세요.', 'Couldn’t share. Send them the page link instead.'); return false; }
     api('/api/ref', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'share', ref }) });
     const first = !pl().m2; pl().m2 = true; savePl();
     return first;
@@ -707,7 +709,7 @@
     buildWorld();
   }
   function open() {
-    if (!window.THREE) { const m = $('gameMsg'); if (m) m.textContent = '게임을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'; return; }
+    if (!window.THREE) { const m = $('gameMsg'); if (m) m.textContent = L('게임을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', 'The game didn’t load. Check your connection.'); return; }
     $('game').hidden = false; document.body.style.overflow = 'hidden'; document.body.classList.add('gaming');
     if (window.HB_SND) { window.HB_SND.quiet(); window.HB_SND.bgm(true); }
     if (!renderer) init3D();
@@ -725,6 +727,12 @@
     cancelAnimationFrame(raf); raf = 0; state = 'idle'; clearInterval(lockTimer);
   }
 
+  if (window.HB_onLang) window.HB_onLang(() => {
+    if (!$('game') || $('game').hidden) return;
+    if ($('gLeftR')) $('gLeftR').textContent = leftText();
+    if (state === 'over') { $('gRetry').textContent = retryText(playsLeft()); loadRank(); }
+    const el = $('gSec'); if (el) el.textContent = '📍 ' + (window.HB_tw ? window.HB_tw(secAt(dist).name) : secAt(dist).name);
+  });
   let inited = false;
   function init() {
     if (inited || !$('game')) return; inited = true;
@@ -743,8 +751,8 @@
     $('gDash').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); dash(); });
     $('gRetry').addEventListener('click', () => { reset(); begin(); });
     $('gMis1').addEventListener('click', () => { if (m1()) return; window.HB_fromLock = true; close(); if (window.HB_goJoin) window.HB_goJoin(); });
-    $('gMis2').addEventListener('click', async () => { if (await invite($('gLockMsg'))) { $('gMis2').classList.add('done'); if (playsLeft() > 0) unlockToReady('👥 +3판'); } });
-    $('gInvite').addEventListener('click', async () => { const first = await invite($('gSaveMsg')); if (first) { $('gSaveMsg').textContent = '👥 초대 완료! 플레이 기회 +3판'; const l = playsLeft(); $('gRetry').textContent = l === Infinity ? '다시 달리기 ∞' : `다시 달리기 (${l}/${allowance()})`; } });
+    $('gMis2').addEventListener('click', async () => { if (await invite($('gLockMsg'))) { $('gMis2').classList.add('done'); if (playsLeft() > 0) unlockToReady(L('👥 +3판', '👥 +3 runs')); } });
+    $('gInvite').addEventListener('click', async () => { const first = await invite($('gSaveMsg')); if (first) { $('gSaveMsg').textContent = L('👥 초대 완료! 플레이 기회 +3판', '👥 Invite sent! +3 runs'); const l = playsLeft(); $('gRetry').textContent = retryText(l); } });
     $('gLockClose').addEventListener('click', close);
     $('gSave').addEventListener('click', save);
     $('gName').addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });

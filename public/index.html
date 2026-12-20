@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
+<script src="i18n.js"></script>
 <style>
 :root{
   --red:#9E2422; --red-hi:#B9302B; --red-lo:#5E110F;
@@ -387,6 +388,22 @@ textarea.field{min-height:86px;resize:vertical}
 .card .gc-fi{font-family:'Cormorant Garamond','Times New Roman',serif;font-size:14px;letter-spacing:.02em;color:#E8C46E;background:rgba(0,0,0,.32);padding:3px 9px}
 .card .gc-fi i{font-style:italic;font-weight:500;opacity:.9}
 .card .gc-fi b{font-weight:600;letter-spacing:.04em;color:#F6DE97}
+
+/* 언어 전환 버튼 */
+.lang-sw{display:inline-flex;border:1px solid rgba(232,196,110,.6);border-radius:999px;overflow:hidden;background:rgba(25,3,5,.55);backdrop-filter:blur(4px)}
+.lang-sw button{padding:0 11px;height:30px;border:0;background:transparent;color:rgba(255,241,218,.65);font:600 12px/1 'Pretendard',-apple-system,sans-serif;letter-spacing:.08em}
+.lang-sw button[aria-pressed="true"]{background:var(--gold,#E8C46E);color:#3A2A1E}
+.page-lang{position:fixed;top:calc(18px + env(safe-area-inset-top));right:64px;z-index:40;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+body.gaming .page-lang{display:none}
+.g-lang{display:flex;width:max-content;margin:-8px -6px 6px auto}
+.g-pill{white-space:nowrap}
+@media (max-width:380px){.g-row{gap:6px}.g-pill{padding:6px 9px;font-size:13px}}
+.page-lang{transition:opacity .25s}
+.page-lang.away{opacity:0;pointer-events:none}
+html[lang="en"] .card .map-links a,html[lang="en"] .card .map-links button{font-size:12px;white-space:nowrap}
+html[lang="en"] .card .guide figcaption.one{white-space:normal}
+html[lang="en"] .card .title .t-lg{letter-spacing:-.02em}
+html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
 </style>
 </head>
 <body>
@@ -394,6 +411,7 @@ textarea.field{min-height:86px;resize:vertical}
 <canvas id="sparks" aria-hidden="true"></canvas>
 
 <!-- 1. 봉투 -->
+<div class="lang-sw page-lang" role="group" aria-label="Language"><button type="button" data-lang="ko">KO</button><button type="button" data-lang="en">EN</button></div>
 <button id="sndBtn" class="snd-btn" type="button" aria-label="소리 끄기">🔊</button>
 <section id="intro" aria-label="초대장 봉투">
   <div class="env-wrap" id="env">
@@ -413,8 +431,8 @@ textarea.field{min-height:86px;resize:vertical}
       <svg class="half r" viewBox="0 0 120 120" aria-hidden="true"><use href="#sealArt"/></svg>
     </button>
   </div>
-  <p class="hint">✦ <span><b>실링</b>을 눌러 초대장을 열어보세요</span> ✦</p>
-  <p class="snd-hint">🔊 소리를 켜고 열어보세요</p>
+  <p class="hint" data-i18n="hint">✦ <span><b>실링</b>을 눌러 초대장을 열어보세요</span> ✦</p>
+  <p class="snd-hint" data-i18n="sndHint">🔊 소리를 켜고 열어보세요</p>
 </section>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -454,30 +472,30 @@ textarea.field{min-height:86px;resize:vertical}
 
     <div class="txt">
       <p class="eyebrow reveal">Invitation</p>
-      <h1 class="title reveal"><span class="t-sm">12/25일 단 하루만 열리는</span><span class="t-lg">특별한 생일파티에 초대합니다</span></h1>
+      <h1 class="title reveal"><span class="t-sm" data-i18n="tSm">12/25일 단 하루만 열리는</span><span class="t-lg" data-i18n="tLg">특별한 생일파티에 초대합니다</span></h1>
       <p class="eyebrow sec reveal">Mini Game</p>
       <div class="reveal">
         <button class="gcard" id="gameOpen" type="button" aria-label="미니게임 열기: 1등하고 선물 받자">
-          <span class="ribbon">달리기 게임</span>
-          <span class="gc-title">1등하고 선물 받자!</span>
+          <span class="ribbon" data-i18n="ribbon">달리기 게임</span>
+          <span class="gc-title" data-i18n="gcTitle">1등하고 선물 받자!</span>
           <span class="gc-track" aria-hidden="true"><span class="gc-fi"><i>Road to</i> <b>separates</b> 🏁</span><span class="gc-runner"></span></span>
           <span class="gc-foot"><span class="gc-top" id="gcTop">첫 1등에 도전하세요!</span><span class="gc-play">▶ PLAY</span></span>
         </button>
-        <p class="game-note"><b>*현장 인증 시(+오프라인 참여 필수)만 선물 증정</b><span>· 기록 마감 ~12/25 11시</span></p>
+        <p class="game-note" data-i18n="gameNote"><b>*현장 인증 시(+오프라인 참여 필수)만 선물 증정</b><span>· 기록 마감 ~12/25 11시</span></p>
         <p class="gc-mine" id="gcMine" hidden></p>
         <p class="msg" id="gameMsg" role="status"></p>
       </div>
       <p class="eyebrow sec reveal">Party Info</p>
-      <h2 class="sec-t reveal">12/25일 오프라인 생일파티 안내</h2>
+      <h2 class="sec-t reveal" data-i18n="secT">12/25일 오프라인 생일파티 안내</h2>
       <ul class="events reveal">
-        <li>🕰️ 매 정각 25분마다 열리는 특별한 이벤트</li>
-        <li>🤹🏻‍♀️ 꽝없는 가챠</li>
-        <li>🎨 체험형 전시</li>
-        <li>🎯 미션게임</li>
-        <li>🎁 랜덤박스와 굿즈까지!</li>
-        <li>🎅🏻 DJ와 함께하는 캐롤리믹스</li>
+        <li data-i18n="ev1">🕰️ 매 정각 25분마다 열리는 특별한 이벤트</li>
+        <li data-i18n="ev2">🤹🏻‍♀️ 꽝없는 가챠</li>
+        <li data-i18n="ev3">🎨 체험형 전시</li>
+        <li data-i18n="ev4">🎯 미션게임</li>
+        <li data-i18n="ev5">🎁 랜덤박스와 굿즈까지!</li>
+        <li data-i18n="ev6">🎅🏻 DJ와 함께하는 캐롤리믹스</li>
       </ul>
-      <p class="free reveal">무료입장</p>
+      <p class="free reveal" data-i18n="free">무료입장</p>
 
       
 
@@ -485,62 +503,62 @@ textarea.field{min-height:86px;resize:vertical}
 
       <p class="eyebrow sec reveal">RSVP</p>
       <section class="reveal" aria-labelledby="q">
-        <h2 class="sr" id="q">참여하기</h2>
-        <button class="btn yes join" id="btnYes" aria-controls="panelYes" aria-expanded="false">오프라인 파티 참가 확정하기</button>
-        <button class="gb-link" id="btnNo" aria-controls="panelNo" aria-expanded="false">못 오시나요? <u>온라인 방명록 작성하기</u></button>
+        <h2 class="sr" id="q" data-i18n="rsvpSr">참여하기</h2>
+        <button class="btn yes join" id="btnYes" aria-controls="panelYes" aria-expanded="false" data-i18n="btnYes">오프라인 파티 참가 확정하기</button>
+        <button class="gb-link" id="btnNo" aria-controls="panelNo" aria-expanded="false" data-i18n="btnNo">못 오시나요? <u>온라인 방명록 작성하기</u></button>
 
         <!-- 아니요: 온라인 방명록 -->
         <div class="panel" id="panelNo" hidden>
-          <h3>온라인 방명록</h3>
+          <h3 data-i18n="gbH">온라인 방명록</h3>
           <div id="gbForm">
-            <p class="label">메시지를 골라 주세요</p>
+            <p class="label" data-i18n="gbPickL">메시지를 골라 주세요</p>
             <div class="chips" id="presetChips" role="group" aria-label="메시지 고르기"></div>
             <textarea class="field" id="gbCustom" maxlength="200" placeholder="축하 메시지를 직접 입력해 주세요" hidden></textarea>
             <p class="count" id="gbCount" hidden>0 / 200</p>
-            <p class="label">이름 (선택)</p>
+            <p class="label" data-i18n="gbNameL">이름 (선택)</p>
             <input class="field" id="gbName" maxlength="20" placeholder="비워두면 ‘익명’으로 남겨져요" autocomplete="nickname">
-            <button class="btn yes submit" id="gbSubmit" disabled>방명록 남기기</button>
+            <button class="btn yes submit" id="gbSubmit" disabled data-i18n="gbSubmit">방명록 남기기</button>
             <p class="msg" id="gbMsg" role="status"></p>
           </div>
           <ul class="gb-list" id="gbList" aria-label="방명록"></ul>
-          <p class="gb-empty" id="gbEmpty">첫 번째 축하 메시지를 남겨 주세요</p>
+          <p class="gb-empty" id="gbEmpty" data-i18n="gbEmpty">첫 번째 축하 메시지를 남겨 주세요</p>
         </div>
 
         <!-- 예: 참석 정보 -->
         <div class="panel" id="panelYes" hidden>
           <div id="rsvpForm">
-            <h3>참석 정보를 알려주세요</h3>
-            <p class="label">연령대</p>
+            <h3 data-i18n="rsvpH">참석 정보를 알려주세요</h3>
+            <p class="label" data-i18n="ageL">연령대</p>
             <div class="chips" id="ageChips" role="group" aria-label="연령대"></div>
-            <p class="label">성별</p>
+            <p class="label" data-i18n="genderL">성별</p>
             <div class="chips" id="genderChips" role="group" aria-label="성별"></div>
-            <p class="label">방문 인원 (본인 포함)</p>
+            <p class="label" data-i18n="partyL">방문 인원 (본인 포함)</p>
             <div class="chips" id="partyChips" role="group" aria-label="방문 인원 (본인 포함)"></div>
-            <button class="btn yes submit" id="rsvpSubmit" disabled>참석하기</button>
+            <button class="btn yes submit" id="rsvpSubmit" disabled data-i18n="rsvpSubmit">참석하기</button>
             <p class="msg" id="rsvpMsg" role="status"></p>
           </div>
-          <div class="done" id="rsvpDone" hidden><big>✦</big>참석 응답이 접수되었습니다.<br><b>12월 25일, 세퍼레이츠에서 만나요!</b></div>
+          <div class="done" id="rsvpDone" hidden data-i18n="rsvpDone"><big>✦</big>참석 응답이 접수되었습니다.<br><b>12월 25일, 세퍼레이츠에서 만나요!</b></div>
         </div>
       </section>
 
       <section class="map reveal" id="map" aria-labelledby="mapT">
         <p class="eyebrow reveal-none">Location</p>
-        <h3 id="mapT">오시는 길</h3>
-        <p class="addr">separates · 서울 성동구 서울숲길 53 1층<br>뚝섬역 1번 출구(도보 3분)</p>
-        <p class="guide-t">실제 길 안내 <span>옆으로 넘겨 보세요</span></p>
+        <h3 id="mapT" data-i18n="mapH">오시는 길</h3>
+        <p class="addr" data-i18n="addr">separates · 서울 성동구 서울숲길 53 1층<br>뚝섬역 1번 출구(도보 3분)</p>
+        <p class="guide-t" data-i18n="guideT">실제 길 안내 <span>옆으로 넘겨 보세요</span></p>
         <div class="guide" tabindex="0" aria-label="사진 길 안내">
-          <figure><img loading="lazy" style="--fy:40%" src="assets/route1.webp" alt="뚝섬역 1번 출구 계단"><figcaption><b>01</b>뚝섬역 <em>1번 출구</em>로 나와요</figcaption></figure>
-          <figure><img loading="lazy" style="--fy:50%" src="assets/route2.webp" alt="고가 철도 아래 인도"><figcaption><b>02</b>고가 철도 아래 인도를 따라 <em>직진</em></figcaption></figure>
-          <figure><img loading="lazy" style="--fy:30%" src="assets/route3.webp" alt="교차로 횡단보도"><figcaption class="one"><b>03</b><em>무텐다드 건물</em>을 따라 직진!</figcaption></figure>
-          <figure><img loading="lazy" style="--fy:55%" src="assets/route4.webp" alt="빨간 벽돌 건물이 보이는 가로수길"><figcaption><b>04</b><em>빨간벽돌</em>이 보이는 건물로 쭉 따라가면!</figcaption></figure>
-          <figure><img loading="lazy" style="--fy:40%" src="assets/route5.webp" alt="빨간 벽돌 건물의 separates 입구"><figcaption><b>05</b>짜잔! <em>Separates</em> 도착!</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:40%" src="assets/route1.webp" alt="뚝섬역 1번 출구 계단"><figcaption data-i18n="cap1"><b>01</b>뚝섬역 <em>1번 출구</em>로 나와요</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:50%" src="assets/route2.webp" alt="고가 철도 아래 인도"><figcaption data-i18n="cap2"><b>02</b>고가 철도 아래 인도를 따라 <em>직진</em></figcaption></figure>
+          <figure><img loading="lazy" style="--fy:30%" src="assets/route3.webp" alt="교차로 횡단보도"><figcaption class="one" data-i18n="cap3"><b>03</b><em>무텐다드 건물</em>을 따라 직진!</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:55%" src="assets/route4.webp" alt="빨간 벽돌 건물이 보이는 가로수길"><figcaption data-i18n="cap4"><b>04</b><em>빨간벽돌</em>이 보이는 건물로 쭉 따라가면!</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:40%" src="assets/route5.webp" alt="빨간 벽돌 건물의 separates 입구"><figcaption data-i18n="cap5"><b>05</b>짜잔! <em>Separates</em> 도착!</figcaption></figure>
         </div>
         <div class="guide-dots" id="guideDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
         <a class="map-img" href="https://map.kakao.com/link/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener" aria-label="카카오맵에서 separates 위치 열기"><img src="assets/map.webp" alt="separates 위치 지도: 서울특별시 성동구 서울숲길 53, 뚝섬역 서쪽"></a>
         <div class="map-links">
-          <a class="kakao" href="https://map.kakao.com/link/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener">카카오맵</a>
-          <a class="naver" href="https://map.naver.com/p/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener">네이버지도</a>
-          <button type="button" id="copyAddr">주소 복사</button>
+          <a class="kakao" href="https://map.kakao.com/link/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener" data-i18n="kakao">카카오맵</a>
+          <a class="naver" href="https://map.naver.com/p/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener" data-i18n="naver">네이버지도</a>
+          <button type="button" id="copyAddr" data-i18n="copyAddr">주소 복사</button>
         </div>
       </section>
     </div>
@@ -560,40 +578,41 @@ textarea.field{min-height:86px;resize:vertical}
       </div>
       <p class="g-sec" id="gSec">📍 고가 아래 직진</p>
       <div class="g-route" aria-hidden="true">
-        <span class="lbl st">1번 출구</span>
+        <span class="lbl st" data-i18n="gLblSt">1번 출구</span>
         <div class="g-track"><i id="gBar"></i><span id="gRunner">🏃</span></div>
         <span class="lbl fi">separates</span>
       </div>
     </div>
-    <button class="g-dash" id="gDash" type="button" aria-label="부스터"><i id="gGauge"></i><span>🔥<small>부스터</small></span></button>
+    <button class="g-dash" id="gDash" type="button" aria-label="부스터"><i id="gGauge"></i><span>🔥<small data-i18n="gDashL">부스터</small></span></button>
     <div class="g-panel" id="gReady">
       <div class="g-card">
-        <h2 class="g-h">생일파티 오픈런!</h2>
-        <p class="g-subc">뚝섬역 1번 출구 → 파티장까지 실제 동선!</p>
+        <div class="lang-sw g-lang" role="group" aria-label="Language"><button type="button" data-lang="ko">KO</button><button type="button" data-lang="en">EN</button></div>
+        <h2 class="g-h" data-i18n="gH">생일파티 오픈런!</h2>
+        <p class="g-subc" data-i18n="gSub">뚝섬역 1번 출구 → 파티장까지 실제 동선!</p>
         <ul class="g-rules">
-          <li><span>👆</span><span><b>탭하면 점프!</b> <small>(PC 스페이스바)</small></span></li>
-          <li><span>🔥</span><span><b>게이지 차면 부스터</b> <small>(PC D키)</small></span></li>
-          <li><span>🚧</span><span>장애물에 닿으면 <b>바로 탈락</b></span></li>
-          <li><span>🏁</span><span><b>가장 빨리 도착하면 1등!</b></span></li>
+          <li data-i18n="gR1"><span>👆</span><span><b>탭하면 점프!</b> <small>(PC 스페이스바)</small></span></li>
+          <li data-i18n="gR2"><span>🔥</span><span><b>게이지 차면 부스터</b> <small>(PC D키)</small></span></li>
+          <li data-i18n="gR3"><span>🚧</span><span>장애물에 닿으면 <b>바로 탈락</b></span></li>
+          <li data-i18n="gR4"><span>🏁</span><span><b>가장 빨리 도착하면 1등!</b></span></li>
         </ul>
-        <p class="g-lab">배경 모드 선택</p>
-        <div class="g-theme" role="group" aria-label="배경 모드 선택"><button type="button" data-theme="day">☀️ 낮 모드</button><button type="button" data-theme="night">🌙 밤 모드</button></div>
-        <div class="g-how"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>🔥</b>1.8배 부스터</div></div>
+        <p class="g-lab" data-i18n="gLab">배경 모드 선택</p>
+        <div class="g-theme" role="group" aria-label="배경 모드 선택"><button type="button" data-theme="day" data-i18n="gDay">☀️ 낮 모드</button><button type="button" data-theme="night" data-i18n="gNight">🌙 밤 모드</button></div>
+        <div class="g-how" data-i18n="gHow"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>🔥</b>1.8배 부스터</div></div>
         <p class="g-left" id="gLeftR"></p>
-        <button class="btn yes" id="gStart" style="width:100%">출발!</button>
+        <button class="btn yes" id="gStart" style="width:100%" data-i18n="gStart">출발!</button>
       </div>
     </div>
     <div class="g-panel" id="gLock" hidden>
       <div class="g-card">
-        <h2>🔒 기회를 다 썼어요!</h2>
+        <h2 data-i18n="gLockH">🔒 기회를 다 썼어요!</h2>
         <p class="g-gap" id="gLockGap" hidden></p>
-        <div class="g-timer">⏳ <b id="gLockT">05:00</b> 후 1판 다시 도전</div>
-        <p class="g-lab">지금 바로 풀기</p>
-        <button class="g-mis" id="gMis1" type="button"><span class="ic">🎉</span><span class="tx"><b>참가 확정 또는 방명록</b><small>바로 +3판</small></span><span class="ok">✓</span></button>
-        <button class="g-mis" id="gMis2" type="button"><span class="ic">👥</span><span class="tx"><b>친구 초대하기</b><small>바로 +3판</small></span><span class="ok">✓</span></button>
-        <p class="g-unl">두 미션 모두 완료하면 <b>무제한 플레이!</b></p>
+        <div class="g-timer" data-i18n="gLockTimer">⏳ <b id="gLockT">05:00</b> 후 1판 다시 도전</div>
+        <p class="g-lab" data-i18n="gUnlock">지금 바로 풀기</p>
+        <button class="g-mis" id="gMis1" type="button"><span class="ic">🎉</span><span class="tx" data-i18n="gMis1"><b>참가 확정 또는 방명록</b><small>바로 +3판</small></span><span class="ok">✓</span></button>
+        <button class="g-mis" id="gMis2" type="button"><span class="ic">👥</span><span class="tx" data-i18n="gMis2"><b>친구 초대하기</b><small>바로 +3판</small></span><span class="ok">✓</span></button>
+        <p class="g-unl" data-i18n="gUnl">두 미션 모두 완료하면 <b>무제한 플레이!</b></p>
         <p class="msg" id="gLockMsg" role="status"></p>
-        <button class="btn" id="gLockClose" style="width:100%;margin-top:6px">나가기</button>
+        <button class="btn" id="gLockClose" style="width:100%;margin-top:6px" data-i18n="gExit">나가기</button>
       </div>
     </div>
     <div class="g-panel" id="gOver" hidden>
@@ -602,19 +621,19 @@ textarea.field{min-height:86px;resize:vertical}
         <p id="gOverSub"></p>
         <div class="g-big" id="gFinal">0</div>
         <p class="g-break" id="gBreak"></p>
-        <figure class="g-photo" id="gPhoto" hidden><img src="assets/route5.webp" alt="separates 입구 실제 모습"><figcaption>실제 입구는 이렇게 생겼어요</figcaption></figure>
-        <div id="gSaveBox"><div class="g-save"><input id="gName" maxlength="10" placeholder="닉네임 (10자)" autocomplete="nickname"><button id="gSave">기록 남기기</button></div></div>
+        <figure class="g-photo" id="gPhoto" hidden><img src="assets/route5.webp" alt="separates 입구 실제 모습"><figcaption data-i18n="gPhotoCap">실제 입구는 이렇게 생겼어요</figcaption></figure>
+        <div id="gSaveBox"><div class="g-save"><input id="gName" maxlength="10" placeholder="닉네임 (10자)" autocomplete="nickname"><button id="gSave" data-i18n="gSave">기록 남기기</button></div></div>
         <p class="msg" id="gSaveMsg" role="status"></p>
         <p class="g-code" id="gCode" hidden></p>
-        <div class="g-btns"><button class="btn yes" id="gGoYes">🎉 참가 확정하기</button><button class="btn" id="gGoNo">💌 방명록 작성</button></div>
-        <div class="g-btns sub"><button class="btn" id="gRetry">다시 달리기</button><button class="btn" id="gGoMap">길 찾기</button></div>
-        <button class="g-invite" id="gInvite" type="button">👥 친구에게 내 기록 도전장 보내기</button>
-        <div class="g-rank"><h3>🏆 TOP 10 <small>· 동일 기록이면 먼저 달성한 분이 위</small></h3><ol id="gRank" style="list-style:none"></ol></div>
+        <div class="g-btns"><button class="btn yes" id="gGoYes" data-i18n="gGoYes">🎉 참가 확정하기</button><button class="btn" id="gGoNo" data-i18n="gGoNo">💌 방명록 작성</button></div>
+        <div class="g-btns sub"><button class="btn" id="gRetry">다시 달리기</button><button class="btn" id="gGoMap" data-i18n="gGoMap">길 찾기</button></div>
+        <button class="g-invite" id="gInvite" type="button" data-i18n="gInvite">👥 친구에게 내 기록 도전장 보내기</button>
+        <div class="g-rank"><h3 data-i18n="gRankH">🏆 TOP 10 <small>· 동일 기록이면 먼저 달성한 분이 위</small></h3><ol id="gRank" style="list-style:none"></ol></div>
       </div>
     </div>
   </div>
 </div>
-<p class="demo" id="demo">미리보기 모드 · 응답은 이 화면에만 임시로 저장돼요</p>
+<p class="demo" id="demo" data-i18n="demo">미리보기 모드 · 응답은 이 화면에만 임시로 저장돼요</p>
 
 <script>
 (() => {
@@ -717,26 +736,26 @@ textarea.field{min-height:86px;resize:vertical}
         const ct = res.headers.get('content-type') || '';
         if (!ct.includes('application/json')) throw new Error('no api');
         const data = await res.json();
-        if (!res.ok) return Object.assign({}, data, { ok:false, error: data.error || '잠시 후 다시 시도해 주세요.' });
+        if (!res.ok) return Object.assign({}, data, { ok:false, error: window.HB_trErr(data.error || '잠시 후 다시 시도해 주세요.') });
         return data;
       } catch (e) {
-        if (e && e.message !== 'no api' && !(e instanceof TypeError)) return { ok:false, error:'잠시 후 다시 시도해 주세요.' };
+        if (e && e.message !== 'no api' && !(e instanceof TypeError)) return { ok:false, error: window.HB_trErr('잠시 후 다시 시도해 주세요.') };
         demo = true; $('demo').style.display = 'block';
       }
     }
     // 미리보기: 화면 안에서만 저장
     if (path.startsWith('/api/guestbook')) {
-      if (opt && opt.method === 'POST') { const b = JSON.parse(opt.body); const entry = { name: b.name || '익명', message: b.message, at: new Date().toISOString() }; demoGb.unshift(entry); return { ok:true, entry }; }
+      if (opt && opt.method === 'POST') { const b = JSON.parse(opt.body); const entry = { name: b.name || L('익명', 'Anonymous'), message: b.message, at: new Date().toISOString() }; demoGb.unshift(entry); return { ok:true, entry }; }
       return { ok:true, total: demoGb.length, list: demoGb.slice(0, 50) };
     }
     if (path.startsWith('/api/score')) {
       if (opt && opt.method === 'POST') {
         const b = JSON.parse(opt.body);
         if (b.action === 'start') { const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''); demoRuns[id] = Date.now(); return { ok:true, runId: id }; }
-        if (!demoRuns[b.runId]) return { ok:false, error:'출발 기록을 확인하지 못했어요. 다시 달려 주세요.' };
+        if (!demoRuns[b.runId]) return { ok:false, error: window.HB_trErr('출발 기록을 확인하지 못했어요. 다시 달려 주세요.') };
         delete demoRuns[b.runId];
         demoOwner[b.name] = demoOwner[b.name] || b.token;
-        if (demoOwner[b.name] !== b.token) return { ok:false, taken:true, error:'이미 다른 분이 쓰는 닉네임이에요. 다른 닉네임을 써 주세요.' };
+        if (demoOwner[b.name] !== b.token) return { ok:false, taken:true, error: window.HB_trErr('이미 다른 분이 쓰는 닉네임이에요. 다른 닉네임을 써 주세요.') };
         demoCode[b.name] = demoCode[b.name] || 'HB-' + Array.from({length:4}, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
         const i = demoRank.findIndex(r => r.name === b.name);
         const rec = b.runMs - b.gifts * 300, seq = ++demoSeq;
@@ -754,7 +773,7 @@ textarea.field{min-height:86px;resize:vertical}
   function chips(box, list, onPick){
     let current = null;
     list.forEach(v => {
-      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = v; c.setAttribute('aria-pressed', 'false');
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.dataset.v = v; c.textContent = window.HB_tw ? window.HB_tw(v) : v; c.setAttribute('aria-pressed', 'false');
       c.addEventListener('click', () => {
         box.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', 'false'));
         c.setAttribute('aria-pressed', 'true'); current = v; onPick(v);
@@ -784,20 +803,23 @@ textarea.field{min-height:86px;resize:vertical}
     const el = $('gcTop'); if (!el || !r || !r.ok) return;
     const t = r.top && r.top[0];
     window.HB_closed = !!r.closed;
-    if (r.closed) el.textContent = t ? `🏁 기록 마감 · 최종 1위 ${t.name}` : '🏁 기록이 마감됐어요';
-    else el.textContent = t ? `👑 현재 1위 ${t.name} · ${fmtMs(t.ms)}` : '첫 1등에 도전하세요!';
+    if (r.closed) el.textContent = t ? L(`🏁 기록 마감 · 최종 1위 ${t.name}`, `🏁 Closed · Winner: ${t.name}`) : L('🏁 기록이 마감됐어요', '🏁 Leaderboard closed');
+    else el.textContent = t ? L(`👑 현재 1위 ${t.name} · ${fmtMs(t.ms)}`, `👑 Leader: ${t.name} · ${fmtMs(t.ms)}`) : L('첫 1등에 도전하세요!', 'Grab the #1 spot!');
     let mine = window.__hbMine || null;
     try { mine = mine || JSON.parse(localStorage.getItem('hb_mine') || 'null'); } catch {}
     const box = $('gcMine');
     if (box && mine && mine.code) {
       box.textContent = '';
       const rk = (r.top || []).findIndex(x => x.name === mine.name);
-      box.append(`🔑 내 기록 ${mine.name}${rk >= 0 ? ` (${rk + 1}위)` : ''} · 인증코드 `);
+      box.append(L(`🔑 내 기록 ${mine.name}${rk >= 0 ? ` (${rk + 1}위)` : ''} · 인증코드 `, `🔑 My run: ${mine.name}${rk >= 0 ? ` (#${rk + 1})` : ''} · Code `));
       const b = document.createElement('b'); b.textContent = mine.code; box.appendChild(b);
       box.hidden = false;
     }
   }
   window.HB_refreshTop = loadTop;
+  // 언어 버튼: 초대장을 내려 읽는 동안에는 숨기고 맨 위에서만 보이게
+  (() => { const sw = document.querySelector('.page-lang'); if (!sw) return; const f = () => sw.classList.toggle('away', scrollY > 160); addEventListener('scroll', f, { passive: true }); f(); })();
+  if (window.HB_onLang) window.HB_onLang(() => loadTop());
   loadTop();
   // 길 안내 사진 넘김 표시 (점 5개)
   (() => {
@@ -811,9 +833,9 @@ textarea.field{min-height:86px;resize:vertical}
   window.HB_goMap = () => $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('copyAddr').addEventListener('click', async () => {
     const t = '서울 성동구 서울숲길 53 1층 세퍼레이츠';
-    try { await navigator.clipboard.writeText(t); $('copyAddr').textContent = '복사됨 ✓'; }
+    try { await navigator.clipboard.writeText(t); $('copyAddr').textContent = L('복사됨 ✓', 'Copied ✓'); }
     catch { $('copyAddr').textContent = t; }
-    setTimeout(() => { $('copyAddr').textContent = '주소 복사'; }, 2500);
+    setTimeout(() => { $('copyAddr').textContent = L('주소 복사', 'Copy address'); }, 2500);
   });
   btnYes.addEventListener('click', () => showPanel('yes'));
 
@@ -827,7 +849,7 @@ textarea.field{min-height:86px;resize:vertical}
     if (isCustom) custom.focus();
     validateGb();
   });
-  function gbText(){ return gbPick === CUSTOM ? custom.value.trim() : (gbPick || ''); }
+  function gbText(){ return gbPick === CUSTOM ? custom.value.trim() : (gbPick ? window.HB_tw(gbPick) : ''); }
   function validateGb(){ gbSubmit.disabled = !gbText(); }
   custom.addEventListener('input', () => { count.textContent = custom.value.length + ' / 200'; validateGb(); });
 
@@ -839,7 +861,7 @@ textarea.field{min-height:86px;resize:vertical}
       const m = document.createElement('p'); m.className = 'm'; m.textContent = e.message;
       const n = document.createElement('p'); n.className = 'n';
       const d = e.at ? new Date(e.at) : null;
-      n.textContent = '— ' + (e.name || '익명') + (d && !isNaN(d) ? ' · ' + (d.getMonth()+1) + '/' + d.getDate() : '');
+      n.textContent = '— ' + (e.name || L('익명', 'Anonymous')) + (d && !isNaN(d) ? ' · ' + (d.getMonth()+1) + '/' + d.getDate() : '');
       li.append(m, n); ul.appendChild(li);
     });
   }
@@ -849,15 +871,15 @@ textarea.field{min-height:86px;resize:vertical}
   }
   gbSubmit.addEventListener('click', async () => {
     const message = gbText(); if (!message) return;
-    gbSubmit.disabled = true; gbMsg.textContent = '남기는 중…';
+    gbSubmit.disabled = true; gbMsg.textContent = L('남기는 중…', 'Posting…');
     const r = await api('/api/guestbook', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message, name: $('gbName').value.trim() }) });
     if (r && r.ok) {
       missionDone();
-      gbMsg.textContent = '축하 메시지가 남겨졌어요. 고마워요! 💝';
+      gbMsg.textContent = L('축하 메시지가 남겨졌어요. 고마워요! 💝', 'Your note is up. Thank you! 💝');
       custom.value = ''; count.textContent = '0 / 200';
       const b = gbSubmit.getBoundingClientRect(); burst(b.left + b.width/2, b.top, 60);
       loadGuestbook();
-    } else { gbMsg.textContent = (r && r.error) || '잠시 후 다시 시도해 주세요.'; }
+    } else { gbMsg.textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.'); }
     validateGb();
   });
 
@@ -889,12 +911,12 @@ textarea.field{min-height:86px;resize:vertical}
   function rsvpDone(){ $('rsvpForm').hidden = true; $('rsvpDone').hidden = false; }
   if (store.get('hb_rsvp')) rsvpDone();
   rsvpSubmit.addEventListener('click', async () => {
-    rsvpSubmit.disabled = true; $('rsvpMsg').textContent = '보내는 중…';
+    rsvpSubmit.disabled = true; $('rsvpMsg').textContent = L('보내는 중…', 'Sending…');
     const r = await api('/api/rsvp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ age, gender, party, via: window.HB_fromLock ? 'game_lock' : 'direct', ref: store.get('hb_from') || '' }) });
     if (r && r.ok) {
       store.set('hb_rsvp', '1'); rsvpDone(); missionDone();
       const b = $('rsvpDone').getBoundingClientRect(); burst(b.left + b.width/2, b.top + 20, 120);
-    } else { $('rsvpMsg').textContent = (r && r.error) || '잠시 후 다시 시도해 주세요.'; check(); }
+    } else { $('rsvpMsg').textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.'); check(); }
   });
 })();
 </script>

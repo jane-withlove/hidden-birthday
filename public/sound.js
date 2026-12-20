@@ -15,7 +15,7 @@
   function paint() {
     btns.forEach(btn => {
       btn.textContent = on ? '🔊' : '🔇';
-      btn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+      btn.setAttribute('aria-label', on ? (window.L ? L('소리 끄기', 'Sound off') : '소리 끄기') : (window.L ? L('소리 켜기', 'Sound on') : '소리 켜기'));
       btn.setAttribute('aria-pressed', String(on));
     });
   }
