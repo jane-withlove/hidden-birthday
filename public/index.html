@@ -514,6 +514,8 @@ textarea.field{min-height:86px;resize:vertical}
             <div class="chips" id="ageChips" role="group" aria-label="연령대"></div>
             <p class="label">성별</p>
             <div class="chips" id="genderChips" role="group" aria-label="성별"></div>
+            <p class="label">방문 인원 (본인 포함)</p>
+            <div class="chips" id="partyChips" role="group" aria-label="방문 인원 (본인 포함)"></div>
             <button class="btn yes submit" id="rsvpSubmit" disabled>참석하기</button>
             <p class="msg" id="rsvpMsg" role="status"></p>
           </div>
@@ -619,7 +621,8 @@ textarea.field{min-height:86px;resize:vertical}
   const PRESETS = ['생일 축하합니다!', '행복한 하루 보내세요 🎂', '다음엔 꼭 갈게요!', '메리 크리스마스 & 해피 버스데이 🎄'];
   const CUSTOM = '✏️ 직접 입력';
   const AGES = ['10대', '20대', '30대', '40대', '50대 이상'];
-  const GENDERS = ['여성', '남성', '선택 안 함'];
+  const GENDERS = ['여성', '남성'];
+  const PARTY = ['1명', '2명', '3명', '4명', '5명 이상'];
   const $ = (id) => document.getElementById(id);
 
   // 저장소(브라우저) — 실패해도 페이지는 동작
@@ -877,16 +880,17 @@ textarea.field{min-height:86px;resize:vertical}
   };
 
   // ---------- 참석 응답 ----------
-  let age = null, gender = null;
+  let age = null, gender = null, party = null;
   const rsvpSubmit = $('rsvpSubmit');
-  const check = () => { rsvpSubmit.disabled = !(age && gender); };
+  const check = () => { rsvpSubmit.disabled = !(age && gender && party); };
   chips($('ageChips'), AGES, v => { age = v; check(); });
   chips($('genderChips'), GENDERS, v => { gender = v; check(); });
+  chips($('partyChips'), PARTY, v => { party = v; check(); });
   function rsvpDone(){ $('rsvpForm').hidden = true; $('rsvpDone').hidden = false; }
   if (store.get('hb_rsvp')) rsvpDone();
   rsvpSubmit.addEventListener('click', async () => {
     rsvpSubmit.disabled = true; $('rsvpMsg').textContent = '보내는 중…';
-    const r = await api('/api/rsvp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ age, gender, via: window.HB_fromLock ? 'game_lock' : 'direct', ref: store.get('hb_from') || '' }) });
+    const r = await api('/api/rsvp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ age, gender, party, via: window.HB_fromLock ? 'game_lock' : 'direct', ref: store.get('hb_from') || '' }) });
     if (r && r.ok) {
       store.set('hb_rsvp', '1'); rsvpDone(); missionDone();
       const b = $('rsvpDone').getBoundingClientRect(); burst(b.left + b.width/2, b.top + 20, 120);

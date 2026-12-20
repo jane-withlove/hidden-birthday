@@ -40,6 +40,7 @@ th{background:#2c0a0a}
   <div id="out" hidden>
     <div class="kpis">
       <div class="kpi"><b id="kTotal">0</b><span>참석 응답 (예)</span></div>
+      <div class="kpi"><b id="kPeople">0</b><span>예상 방문 인원 (본인 포함)</span></div>
       <div class="kpi"><b id="kGb">0</b><span>방명록 (아니요)</span></div>
     </div>
     <h2>🔁 친구 초대 · 게임 잠금</h2>
@@ -55,13 +56,15 @@ th{background:#2c0a0a}
     <table id="gameTb"></table>
     <h2>연령대</h2><div id="ages"></div>
     <h2>성별</h2><div id="genders"></div>
+    <h2>방문 인원 (본인 포함)</h2><div id="party"></div>
+    <p class="note" style="margin-top:4px">예상 방문 인원은 '5명 이상'을 5명으로 계산한 합계예요. 방문 인원 항목을 넣기 전에 받은 응답은 포함되지 않아요.</p>
     <h2>연령대 × 성별</h2><table id="cross"></table>
     <p class="note">같은 기기에서는 한 번만 응답하도록 막아 두었지만, 기기를 바꾸거나 브라우저 기록을 지우면 다시 응답할 수 있어 대략적인 숫자로 봐 주세요.</p>
     <button id="refresh" style="margin-top:16px">새로고침</button>
   </div>
 </div>
 <script>
-const AGES=['10대','20대','30대','40대','50대 이상'], GENDERS=['여성','남성','선택 안 함'];
+const AGES=['10대','20대','30대','40대','50대 이상'], GENDERS=['여성','남성'], PARTY=['1명','2명','3명','4명','5명 이상'];
 const $=id=>document.getElementById(id);
 const fmtMs=ms=>{ms=Math.max(0,Math.round(Number(ms)||0));return String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0');};
 function bars(box,keys,obj,total){
@@ -84,6 +87,7 @@ async function load(){
     $('login').hidden=true; $('out').hidden=false;
     const t=d.rsvp.total; $('kTotal').textContent=t; $('kGb').textContent=d.guestbook.total;
     bars($('ages'),AGES,d.rsvp.age,t); bars($('genders'),GENDERS,d.rsvp.gender,t);
+    const pc=(d.party&&d.party.counts)||{}; bars($('party'),PARTY,pc,PARTY.reduce((n,k)=>n+Number(pc[k]||0),0)); $('kPeople').textContent=(d.party&&d.party.people)||0;
     const iv=d.invite||{}; $('kShare').textContent=iv.shares||0; $('kVisit').textContent=iv.visits||0; $('kRefRsvp').textContent=iv.refRsvp||0; $('kLock').textContent=iv.lockRsvp||0;
     const gt=$('gameTb'); gt.textContent=''; $('kPlayers').textContent=(d.game&&d.game.players)||0;
     const gh=gt.insertRow(); ['순위','닉네임','완주 기록','인증코드'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; gh.appendChild(th);});

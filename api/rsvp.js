@@ -2,7 +2,8 @@
 const { redis, noDb, readBody, rateLimited } = require('./_lib');
 
 const AGES = ['10대', '20대', '30대', '40대', '50대 이상'];
-const GENDERS = ['여성', '남성', '선택 안 함'];
+const GENDERS = ['여성', '남성'];
+const PARTY = ['1명', '2명', '3명', '4명', '5명 이상'];   // 본인 포함 방문 인원
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -18,14 +19,17 @@ module.exports = async (req, res) => {
   const body = await readBody(req);
   const age = String(body.age || '');
   const gender = String(body.gender || '');
-  if (!AGES.includes(age) || !GENDERS.includes(gender)) {
-    return res.status(400).json({ ok: false, error: '연령대와 성별을 골라 주세요.' });
+  const party = String(body.party || '');
+  if (!AGES.includes(age) || !GENDERS.includes(gender) || !PARTY.includes(party)) {
+    return res.status(400).json({ ok: false, error: '연령대, 성별, 방문 인원을 골라 주세요.' });
   }
   await Promise.all([
     redis.incr('rsvp:total'),
     redis.hincrby('rsvp:age', age, 1),
     redis.hincrby('rsvp:gender', gender, 1),
     redis.hincrby('rsvp:cross', `${age}|${gender}`, 1),
+    redis.hincrby('rsvp:party', party, 1),
+    redis.incrby('rsvp:people', PARTY.indexOf(party) + 1),   // 5명 이상은 5명으로 계산
     // 게임 잠금 해제를 위해 확정한 응답, 친구 초대 링크로 들어와 확정한 응답은 따로 셈
     body.via === 'game_lock' ? redis.incr('rsvp:lock') : null,
     /^[a-z0-9]{8}$/.test(String(body.ref || '')) ? redis.incr('rsvp:ref') : null,

@@ -24,12 +24,13 @@ module.exports = async (req, res) => {
     game.push({ name, ms: Math.floor(Number(raw[i + 1]) / 1e6), code: String((await redis.hget('game:code', name)) || '-') });
   }
   const players = await redis.zcard('game:time');
-  const [lockRsvp, refRsvp, shares, visits] = await Promise.all([redis.get('rsvp:lock'), redis.get('rsvp:ref'), redis.get('ref:shares'), redis.get('ref:visits')]);
+  const [lockRsvp, refRsvp, shares, visits, party, people] = await Promise.all([redis.get('rsvp:lock'), redis.get('rsvp:ref'), redis.get('ref:shares'), redis.get('ref:visits'), redis.hgetall('rsvp:party'), redis.get('rsvp:people')]);
   return res.status(200).json({
     ok: true,
     rsvp: { total: Number(total || 0), age: age || {}, gender: gender || {}, cross: cross || {} },
     guestbook: { total: guestTotal || 0 },
     game: { top: game, players },
+    party: { counts: party || {}, people: Number(people || 0) },
     invite: { lockRsvp: Number(lockRsvp || 0), refRsvp: Number(refRsvp || 0), shares: Number(shares || 0), visits: Number(visits || 0) },
   });
 };
