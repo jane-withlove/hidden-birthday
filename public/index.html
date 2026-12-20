@@ -13,6 +13,10 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kr@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kr@5/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pinyon-script@5/400.css">
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
 <style>
 :root{
   --red:#9E2422; --red-hi:#B9302B; --red-lo:#5E110F;
@@ -311,6 +315,69 @@ textarea.field{min-height:86px;resize:vertical}
 .card .gc-st,.card .gc-fi{color:#FFF1DA}
 .card .gc-play{background:linear-gradient(180deg,#B9302B,#9E2422);color:#fff;box-shadow:0 0 0 3px rgba(158,36,34,.18)}
 .card .gc-mine{border-color:rgba(184,146,74,.7);background:#fff}
+
+/* ================= A. 미니멀 럭셔리 (초대장 카드만, 게임 화면 제외) ================= */
+.card{--brown:#3A2A1E;--brown2:#6E5A48;--gold:#B8924A;
+  font-family:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  padding:66px 30px 84px;letter-spacing:-.01em}
+.card .frame{inset:16px;border:1px solid rgba(184,146,74,.75);border-radius:3px}
+.card .frame2,.card .corner{display:none}
+.card .serif,.card .title .t-lg,.card .sec-t,.card .map h3,.card .panel h3,.card .gc-title,.card .done,.card .free{font-family:'MaruBuri','Noto Serif KR','Apple Myungjo',serif}
+.card .eyebrow{display:flex;align-items:center;justify-content:center;gap:12px;margin:26px 0 10px;
+  font-family:'Cormorant Garamond','Times New Roman',serif;font-weight:600;font-size:13px;letter-spacing:.38em;text-transform:uppercase;color:var(--gold);text-indent:.38em}
+.card .eyebrow::before,.card .eyebrow::after{content:"";width:26px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.card .eyebrow::after{background:linear-gradient(90deg,var(--gold),transparent)}
+.card .eyebrow.sec{margin-top:64px}
+.card .title{margin-top:6px}
+.card .title .t-sm{font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--red);margin-bottom:10px}
+.card .title .t-lg{font-size:clamp(24px,7vw,30px);font-weight:700;line-height:1.38;letter-spacing:-.03em;color:var(--brown)}
+.card .sec-t{margin-top:0;font-size:clamp(19px,5.4vw,22px);font-weight:700;color:var(--brown);letter-spacing:-.02em}
+.card .events{margin-top:20px;font-size:15px;font-weight:400;line-height:2.15;color:#4a3a2c;letter-spacing:-.02em}
+.card .free{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:26px;font-size:18px;font-weight:700;letter-spacing:.32em;text-indent:.32em;color:var(--red)}
+.card .free::before,.card .free::after{content:"";width:34px;height:1px;background:var(--gold)}
+.card .divider{margin:56px auto 0;width:40%;opacity:.7}
+.card .divider + .eyebrow.sec{margin-top:40px}
+/* 게임 카드 */
+.card .gcard{margin-top:8px;border:1px solid rgba(184,146,74,.8);border-radius:14px;background:#f8f1e4;box-shadow:0 8px 22px rgba(90,60,20,.10)}
+.card .ribbon{font-size:12px;font-weight:600;letter-spacing:.04em;padding:6px 12px;border-radius:13px 0 12px 0}
+.card .gc-title{font-size:clamp(20px,5.8vw,24px);font-weight:700;color:var(--brown)}
+.card .gc-top{font-size:13px;font-weight:500;color:var(--red)}
+.card .gc-play{font-family:'Cormorant Garamond',serif;font-weight:600;font-size:15px;letter-spacing:.16em;box-shadow:none;animation:none}
+.card .game-note{margin-top:14px;font-size:clamp(11px,3.2vw,12.5px);font-weight:500;letter-spacing:-.02em}
+.card .game-note b{font-weight:600;color:var(--red)}
+.card .game-note span{color:var(--brown2)}
+.card .gc-mine{font-size:12.5px;border-style:solid;border-color:rgba(184,146,74,.5);background:transparent}
+/* 참가 · 방명록 */
+.card .btn{font-family:inherit;letter-spacing:.02em}
+.card .join{padding:17px 0;font-size:clamp(15.5px,4.4vw,17px);font-weight:600;box-shadow:0 10px 24px rgba(158,36,34,.22)}
+.card .gb-link{margin-top:16px;font-size:14px;color:var(--brown2)}
+.card .gb-link u{color:var(--brown);text-decoration-color:var(--gold)}
+.card .panel{background:transparent;border:0;border-top:1px solid rgba(184,146,74,.5);border-bottom:1px solid rgba(184,146,74,.5);border-radius:0;padding:28px 2px;margin-top:28px}
+.card .panel h3{font-size:19px;font-weight:700;color:var(--brown)}
+.card .label{font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--brown2)}
+.card .chip{background:transparent;border:1px solid rgba(184,146,74,.65);font-size:14px;font-weight:500;color:var(--brown)}
+.card .field{background:#fffdf8;border:1px solid rgba(184,146,74,.5);font-family:inherit}
+.card .gb-list li{background:transparent;border:0;border-bottom:1px solid rgba(184,146,74,.3);border-radius:0;padding:12px 2px}
+.card .done{font-size:16px}
+.card .done big{color:var(--gold);font-size:24px}
+/* 오시는 길 */
+.card .map{margin-top:64px}
+.card .map .eyebrow{margin-top:0}
+.card .map h3{font-size:clamp(19px,5.4vw,22px);font-weight:700;color:var(--brown);margin-bottom:10px}
+.card .map .addr{font-size:14px;color:var(--brown2);line-height:1.7}
+.card .guide-t{margin-top:26px;font-size:14px;font-weight:600;color:var(--brown)}
+.card .guide-t span{display:inline;margin-left:6px;font-size:12px;font-weight:400;color:var(--brown2)}
+.card .guide{gap:12px;padding:12px 0 4px}
+.card .guide img{border:0;border-radius:3px}
+.card .guide figcaption{font-size:13.5px;font-weight:500;color:var(--brown);margin-top:10px;display:block}
+.card .guide figcaption b{display:inline;width:auto;height:auto;background:none;border-radius:0;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:18px;color:var(--gold);margin:0 8px 0 0;letter-spacing:.04em}
+.card .guide figcaption em{color:var(--red);font-weight:600}
+.guide-dots{display:flex;justify-content:center;gap:6px;margin:12px 0 4px}
+.guide-dots i{width:5px;height:5px;border-radius:3px;background:var(--gold);opacity:.3;transition:all .25s}
+.guide-dots i.on{width:16px;opacity:1}
+.card .map-img{border:0;border-radius:3px;margin-top:22px}
+.card .map-links{gap:8px;margin-top:12px}
+.card .map-links a,.card .map-links button,.card .map-links .kakao,.card .map-links .naver{background:transparent;color:var(--brown);border:1px solid rgba(184,146,74,.6);border-radius:999px;font-family:inherit;font-size:13px;font-weight:600}
 </style>
 </head>
 <body>
@@ -377,18 +444,21 @@ textarea.field{min-height:86px;resize:vertical}
     <div class="cake-box reveal"><div class="flicker"></div><img src="assets/cake.webp" alt="촛불이 켜진 빨간 크리스마스 케이크"></div>
 
     <div class="txt">
+      <p class="eyebrow reveal">Invitation</p>
       <h1 class="title reveal"><span class="t-sm">12/25일 단 하루만 열리는</span><span class="t-lg">특별한 생일파티에 초대합니다</span></h1>
+      <p class="eyebrow sec reveal">Mini Game</p>
       <div class="reveal">
         <button class="gcard" id="gameOpen" type="button" aria-label="미니게임 열기: 1등하고 선물 받자">
-          <span class="ribbon">🏃🏻달리기 게임</span>
+          <span class="ribbon">달리기 게임</span>
           <span class="gc-title">1등하고 선물 받자!</span>
-          <span class="gc-track" aria-hidden="true"><span class="gc-st">🚇 1번 출구</span><span class="gc-fi">separates 🏁</span><span class="gc-runner"></span></span>
+          <span class="gc-track" aria-hidden="true"><span class="gc-st">1번 출구</span><span class="gc-fi">separates</span><span class="gc-runner"></span></span>
           <span class="gc-foot"><span class="gc-top" id="gcTop">첫 1등에 도전하세요!</span><span class="gc-play">▶ PLAY</span></span>
         </button>
         <p class="game-note"><b>*현장 인증 시(+오프라인 참여 필수)만 선물 증정</b><span>· 기록 마감 ~12/25 11시</span></p>
         <p class="gc-mine" id="gcMine" hidden></p>
         <p class="msg" id="gameMsg" role="status"></p>
       </div>
+      <p class="eyebrow sec reveal">Party Info</p>
       <h2 class="sec-t reveal">12/25일 오프라인 생일파티 안내</h2>
       <ul class="events reveal">
         <li>🕰️ 매 정각 25분마다 열리는 특별한 이벤트</li>
@@ -404,14 +474,15 @@ textarea.field{min-height:86px;resize:vertical}
 
       <div class="divider reveal"></div>
 
+      <p class="eyebrow sec reveal">RSVP</p>
       <section class="reveal" aria-labelledby="q">
         <h2 class="sr" id="q">참여하기</h2>
-        <button class="btn yes join" id="btnYes" aria-controls="panelYes" aria-expanded="false">🎉 오프라인 파티 참가 확정하기</button>
-        <button class="gb-link" id="btnNo" aria-controls="panelNo" aria-expanded="false">못 오시나요? <u>💌 온라인 방명록 작성하기</u></button>
+        <button class="btn yes join" id="btnYes" aria-controls="panelYes" aria-expanded="false">오프라인 파티 참가 확정하기</button>
+        <button class="gb-link" id="btnNo" aria-controls="panelNo" aria-expanded="false">못 오시나요? <u>온라인 방명록 작성하기</u></button>
 
         <!-- 아니요: 온라인 방명록 -->
         <div class="panel" id="panelNo" hidden>
-          <h3>💌 온라인 방명록</h3>
+          <h3>온라인 방명록</h3>
           <div id="gbForm">
             <p class="label">메시지를 골라 주세요</p>
             <div class="chips" id="presetChips" role="group" aria-label="메시지 고르기"></div>
@@ -423,13 +494,13 @@ textarea.field{min-height:86px;resize:vertical}
             <p class="msg" id="gbMsg" role="status"></p>
           </div>
           <ul class="gb-list" id="gbList" aria-label="방명록"></ul>
-          <p class="gb-empty" id="gbEmpty">첫 번째 축하 메시지를 남겨 주세요 🎂</p>
+          <p class="gb-empty" id="gbEmpty">첫 번째 축하 메시지를 남겨 주세요</p>
         </div>
 
         <!-- 예: 참석 정보 -->
         <div class="panel" id="panelYes" hidden>
           <div id="rsvpForm">
-            <h3>🎉 참석 정보를 알려주세요</h3>
+            <h3>참석 정보를 알려주세요</h3>
             <p class="label">연령대</p>
             <div class="chips" id="ageChips" role="group" aria-label="연령대"></div>
             <p class="label">성별</p>
@@ -437,21 +508,23 @@ textarea.field{min-height:86px;resize:vertical}
             <button class="btn yes submit" id="rsvpSubmit" disabled>참석하기</button>
             <p class="msg" id="rsvpMsg" role="status"></p>
           </div>
-          <div class="done" id="rsvpDone" hidden><big>🎄</big>참석 응답이 접수되었습니다.<br><b>12월 25일, 세퍼레이츠에서 만나요!</b></div>
+          <div class="done" id="rsvpDone" hidden><big>✦</big>참석 응답이 접수되었습니다.<br><b>12월 25일, 세퍼레이츠에서 만나요!</b></div>
         </div>
       </section>
 
       <section class="map reveal" id="map" aria-labelledby="mapT">
-        <h3 id="mapT">📍 오시는 길</h3>
+        <p class="eyebrow reveal-none">Location</p>
+        <h3 id="mapT">오시는 길</h3>
         <p class="addr">separates · 서울 성동구 서울숲길 53 1층<br>뚝섬역 1번 출구(도보 3분)</p>
-        <p class="guide-t">📸 실제 길 안내 <span>옆으로 넘겨 보세요</span></p>
+        <p class="guide-t">실제 길 안내 <span>옆으로 넘겨 보세요</span></p>
         <div class="guide" tabindex="0" aria-label="사진 길 안내">
-          <figure><img loading="lazy" style="--fy:50%" src="assets/route1.webp" alt="뚝섬역 1번 출구 계단"><figcaption><b>1</b>뚝섬역 <em>1번 출구</em>로 나와요</figcaption></figure>
-          <figure><img loading="lazy" style="--fy:55%" src="assets/route2.webp" alt="고가 철도 아래 인도"><figcaption><b>2</b>고가 철도 아래 인도를 따라 <em>직진</em></figcaption></figure>
-          <figure><img loading="lazy" style="--fy:62%" src="assets/route3.webp" alt="교차로 횡단보도"><figcaption class="one"><b>3</b><em>무텐다드 건물</em>을 따라 직진!</figcaption></figure>
-          <figure><img loading="lazy" style="--fy:50%" src="assets/route4.webp" alt="가로수가 있는 인도"><figcaption><b>4</b><em>빨간벽돌</em>이 보이는 건물로 쭉 따라가면!</figcaption></figure>
-          <figure><img loading="lazy" style="--fy:25%" src="assets/route5.webp" alt="빨간 벽돌 건물의 separates 입구"><figcaption><b>5</b>짜잔! <em>Separates</em> 도착!</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:40%" src="assets/route1.webp" alt="뚝섬역 1번 출구 계단"><figcaption><b>01</b>뚝섬역 <em>1번 출구</em>로 나와요</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:50%" src="assets/route2.webp" alt="고가 철도 아래 인도"><figcaption><b>02</b>고가 철도 아래 인도를 따라 <em>직진</em></figcaption></figure>
+          <figure><img loading="lazy" style="--fy:30%" src="assets/route3.webp" alt="교차로 횡단보도"><figcaption class="one"><b>03</b><em>무텐다드 건물</em>을 따라 직진!</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:55%" src="assets/route4.webp" alt="빨간 벽돌 건물이 보이는 가로수길"><figcaption><b>04</b><em>빨간벽돌</em>이 보이는 건물로 쭉 따라가면!</figcaption></figure>
+          <figure><img loading="lazy" style="--fy:40%" src="assets/route5.webp" alt="빨간 벽돌 건물의 separates 입구"><figcaption><b>05</b>짜잔! <em>Separates</em> 도착!</figcaption></figure>
         </div>
+        <div class="guide-dots" id="guideDots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
         <a class="map-img" href="https://map.kakao.com/link/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener" aria-label="카카오맵에서 separates 위치 열기"><img src="assets/map.webp" alt="separates 위치 지도: 서울특별시 성동구 서울숲길 53, 뚝섬역 서쪽"></a>
         <div class="map-links">
           <a class="kakao" href="https://map.kakao.com/link/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener">카카오맵</a>
@@ -714,6 +787,15 @@ textarea.field{min-height:86px;resize:vertical}
   }
   window.HB_refreshTop = loadTop;
   loadTop();
+  // 길 안내 사진 넘김 표시 (점 5개)
+  (() => {
+    const g = document.querySelector('.guide'), dots = [...document.querySelectorAll('#guideDots i')];
+    if (!g || !dots.length) return;
+    const upd = () => { const figs = [...g.children]; let k = 0, best = 1e9;
+      figs.forEach((f, i) => { const d = Math.abs(f.offsetLeft - g.offsetLeft - g.scrollLeft); if (d < best) { best = d; k = i; } });
+      dots.forEach((d, i) => d.classList.toggle('on', i === k)); };
+    g.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
+  })();
   window.HB_goMap = () => $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('copyAddr').addEventListener('click', async () => {
     const t = '서울 성동구 서울숲길 53 1층 세퍼레이츠';
