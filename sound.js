@@ -1,0 +1,302 @@
+/* 초대장 사운드: 파일 없이 Web Audio로 오르골·종소리를 직접 합성
+   - 첫 화면: 처음 터치하면 신비로운 오르골 음악(반복)
+   - 실링 클릭: 왁스 깨지는 소리 + 반짝임
+   - 컨페티: 팡 소리 → 생일축하 오르골 1번
+   - 오른쪽 위 🔊/🔇 버튼, 설정은 기기에 저장 / 게임을 열면 음악 멈춤 */
+(() => {
+  'use strict';
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx = null, master = null, musicBus = null, sfxBus = null, verb = null;
+  let on = true;
+  try { on = localStorage.getItem('hb_sound') !== 'off'; } catch {}
+  let mystery = null, bday = null, opened = false;
+
+  const btns = [document.getElementById('sndBtn'), document.getElementById('gSnd')].filter(Boolean);
+  function paint() {
+    btns.forEach(btn => {
+      btn.textContent = on ? '🔊' : '🔇';
+      btn.setAttribute('aria-label', on ? '소리 끄기' : '소리 켜기');
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  paint();
+
+  // ---------- 기본 장치 ----------
+  function impulse(sec, decay) {
+    const len = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+    return buf;
+  }
+  function init() {
+    if (ctx || !AC) return !!ctx;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = on ? .9 : 0;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+    master.connect(comp); comp.connect(ctx.destination);
+    verb = ctx.createConvolver(); verb.buffer = impulse(3.2, 2.6);
+    const wet = ctx.createGain(); wet.gain.value = .42; verb.connect(wet); wet.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = .55; musicBus.connect(master); musicBus.connect(verb);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = .8; sfxBus.connect(master); sfxBus.connect(verb);
+    return true;
+  }
+  const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);   // MIDI 번호 → 주파수
+
+  // 오르골 한 음: 맑은 기본음 + 살짝 어긋난 배음 + 금속성 '틱'
+  function box(midi, t, vel, dest, len) {
+    const f = hz(midi), g = ctx.createGain(), L = len || 2.2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .004); g.gain.exponentialRampToValueAtTime(.0008, t + L);
+    g.connect(dest || musicBus);
+    [[1, 1], [2.005, .32], [3.99, .12], [5.42, .05]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f * m; og.gain.value = a;
+      if (m > 2) { og.gain.setValueAtTime(a, t); og.gain.exponentialRampToValueAtTime(.0005, t + L * .35); }
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + L + .05);
+    });
+    const n = ctx.createBufferSource(), nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .012), ctx.sampleRate);
+    const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    n.buffer = nb; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000;
+    const ng = ctx.createGain(); ng.gain.value = vel * .25; n.connect(hp); hp.connect(ng); ng.connect(dest || musicBus); n.start(t);
+  }
+  // 종소리: 낮고 긴 울림
+  function bell(midi, t, vel, dest) {
+    const f = hz(midi), g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + 5);
+    g.connect(dest || musicBus);
+    [[1, 1], [2.76, .35], [5.4, .18], [8.93, .08], [.5, .4]].forEach(([m, a]) => {
+      const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = f * m; og.gain.value = a;
+      o.connect(og); og.connect(g); o.start(t); o.stop(t + 5.1);
+    });
+  }
+  // 은은한 바탕 화음
+  function pad(midis, t, dur, vel, dest) {
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + dur * .4); g.gain.linearRampToValueAtTime(0, t + dur);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; g.connect(lp); lp.connect(dest || musicBus);
+    midis.forEach(m => [-6, 6].forEach(c => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = c; o.connect(g); o.start(t); o.stop(t + dur + .1); }));
+  }
+  function noise(t, dur, freq, q, vel, type, dest) {
+    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = b; const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    n.connect(f); f.connect(g); g.connect(dest || sfxBus); n.start(t);
+  }
+
+  // ---------- 1. 신비로운 오르골 (반복) ----------
+  function startMystery() {
+    if (mystery || opened || !init()) return;
+    const bus = ctx.createGain(); bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.linearRampToValueAtTime(1, ctx.currentTime + 2.5); bus.connect(musicBus);
+    // D단조 add9 계열 아르페지오, 4마디 반복 (마디당 2.4초)
+    const bars = [
+      { pad: [50, 57, 62], arp: [74, 77, 81, 76, 77, 74] },   // Dm(add9)
+      { pad: [46, 53, 58], arp: [72, 77, 81, 79, 77, 74] },   // B♭maj7
+      { pad: [43, 50, 55], arp: [71, 74, 79, 78, 74, 71] },   // Gm6
+      { pad: [45, 52, 57], arp: [73, 76, 81, 79, 76, 73] },   // A(sus)
+    ];
+    const BAR = 2.4, st = { bar: 0, next: ctx.currentTime + .15, bus, timer: 0 };
+    const sched = () => {
+      while (st.next < ctx.currentTime + 1.2) {
+        const b = bars[st.bar % bars.length], t0 = st.next;
+        pad(b.pad, t0, BAR + .6, .05, bus);
+        b.arp.forEach((m, i) => box(m, t0 + i * (BAR / 6), i === 0 ? .2 : .13, bus, 2.4));
+        if (st.bar % 4 === 0) bell(62, t0, .07, bus);
+        if (st.bar % 2 === 1) box(86, t0 + BAR * .92, .05, bus, 3);   // 반짝이는 높은 음
+        st.bar++; st.next += BAR;
+      }
+    };
+    sched(); st.timer = setInterval(sched, 300); mystery = st;
+  }
+  function stopMystery(fade) {
+    if (!mystery) return;
+    const st = mystery; mystery = null; clearInterval(st.timer);
+    const t = ctx.currentTime; st.bus.gain.cancelScheduledValues(t); st.bus.gain.setValueAtTime(st.bus.gain.value, t); st.bus.gain.linearRampToValueAtTime(0, t + (fade || .8));
+    setTimeout(() => st.bus.disconnect(), ((fade || .8) + 6) * 1000);
+  }
+
+  // ---------- 2. 실링 깨지는 소리 ----------
+  function sealSfx() {
+    if (!init()) return;
+    const t = ctx.currentTime + .01;
+    // 둔탁한 '툭'
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(55, t + .18);
+    g.gain.setValueAtTime(.7, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .25);
+    // 왁스 갈라지는 '딱'
+    noise(t, .09, 2400, 1.2, .55); noise(t + .03, .06, 4200, 2, .3); noise(t + .07, .05, 1600, 1.5, .25);
+    // 반짝임 (위로 올라가는 오르골)
+    [81, 86, 88, 93, 98].forEach((m, i) => box(m, t + .28 + i * .075, .12 - i * .012, sfxBus, 2.2));
+    bell(74, t + .3, .08, sfxBus);
+  }
+  // 컨페티 '팡'
+  function popSfx(v) {
+    if (!init()) return;
+    const t = ctx.currentTime + .01;
+    noise(t, .12, 1800, .7, .5 * (v || 1)); noise(t, .05, 6000, .5, .35 * (v || 1), 'highpass');
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(90, t + .1);
+    g.gain.setValueAtTime(.35 * (v || 1), t); g.gain.exponentialRampToValueAtTime(.001, t + .14); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + .16);
+    for (let i = 0; i < 6; i++) box(84 + [0, 4, 7, 12, 16, 19][i], t + .05 + Math.random() * .4, .05, sfxBus, 1.4);
+  }
+
+  // ---------- 3. 생일축하 오르골 (1번) ----------
+  // Happy Birthday to You (저작권 만료곡), C장조 3/4박자. [음, 박자]
+  const MEL = [[67, .75], [67, .25], [69, 1], [67, 1], [72, 1], [71, 2],
+               [67, .75], [67, .25], [69, 1], [67, 1], [74, 1], [72, 2],
+               [67, .75], [67, .25], [79, 1], [76, 1], [72, 1], [71, 1], [69, 2],
+               [77, .75], [77, .25], [76, 1], [72, 1], [74, 1], [72, 3]];
+  // 마디별 반주 (첫 박 낮은 음 + 화음 두 박)
+  const BASS = [[48, [64, 67]], [43, [62, 65]], [43, [62, 65]], [48, [64, 67]], [48, [64, 67]], [53, [65, 69]], [48, [64, 67]], [43, [62, 65]], [48, [64, 67]]];
+  function startBirthday() {
+    if (bday || !init()) return;
+    const BEAT = .52, bus = ctx.createGain(); bus.gain.value = 1; bus.connect(musicBus);
+    let t = ctx.currentTime + .2;
+    const start = t;
+    // 반주: 못갖춘마디(1박) 다음부터 3박 단위
+    BASS.forEach((b, i) => {
+      const bt = start + BEAT + i * 3 * BEAT;
+      box(b[0], bt, .16, bus, 2.6);
+      b[1].forEach(m => { box(m, bt + BEAT, .07, bus, 1.4); box(m, bt + BEAT * 2, .06, bus, 1.4); });
+    });
+    MEL.forEach(([m, d], i) => { box(m + 12, t, i === MEL.length - 1 ? .26 : .21, bus, d > 1.5 ? 3.2 : 2.2); t += d * BEAT; });
+    // 마지막 반짝 마무리
+    [84, 88, 91, 96].forEach((m, i) => box(m, t + .1 + i * .09, .08, bus, 2.5));
+    bell(60, t + .1, .08, bus);
+    bday = { bus, end: t + 4 };
+    setTimeout(() => { bday = null; }, (t + 4 - ctx.currentTime) * 1000);
+  }
+  function stopBirthday() {
+    if (!bday) return;
+    const b = bday; bday = null; const t = ctx.currentTime;
+    b.bus.gain.setValueAtTime(b.bus.gain.value, t); b.bus.gain.linearRampToValueAtTime(0, t + .6);
+  }
+
+  // ---------- 켜기/끄기 · 첫 터치 ----------
+  function setOn(v) {
+    on = v; paint();
+    try { localStorage.setItem('hb_sound', v ? 'on' : 'off'); } catch {}
+    if (v) { init(); if (ctx.state === 'suspended') ctx.resume(); }
+    if (ctx) { const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(v ? .9 : 0, t + .25); }
+    if (v && !opened) startMystery();
+    if (v && gameWantsBgm) bgmStart();
+  }
+  btns.forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); unlock(); setOn(!on); }));
+  btns.forEach(btn => btn.addEventListener('pointerdown', (e) => e.stopPropagation()));
+
+  let unlocked = false;
+  function unlock() {
+    if (unlocked) return; unlocked = true;
+    if (!init()) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    if (on && !opened) startMystery();
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, unlock, { once: false, passive: true, capture: true }));
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+
+  // ================= 게임 사운드 =================
+  // 배경음악: 자체 작곡한 경쾌한 레이싱 루프 (C-G-Am-F, 150BPM), 부스터·대시 중엔 빨라지고 음이 올라감
+  const LEAD = [
+    [76, 79, 84, 79, 81, 79, 76, null], [74, 79, 83, 79, 86, 83, 79, null],
+    [84, 83, 81, 76, 81, 84, 88, null], [77, 81, 84, 81, 79, 77, 76, 74],
+    [76, 76, 79, 76, 84, null, 79, null], [74, 74, 79, 74, 83, null, 81, 79],
+    [81, 84, 88, 84, 89, 88, 86, 84], [86, null, 83, null, 79, 81, 83, null],
+  ];
+  const ROOT = [48, 43, 45, 41, 48, 43, 45, 43];
+  const CHORD = [[64, 67, 72], [62, 67, 71], [64, 69, 72], [65, 69, 72], [64, 67, 72], [62, 67, 71], [65, 69, 72], [62, 67, 71]];
+  let bgm = null, gameWantsBgm = false, fast = false;
+  function lead(m, t, d, bus) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'square'; o2.type = 'sawtooth'; o.frequency.value = hz(m); o2.frequency.value = hz(m) * 1.004;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(1400, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.09, t + .01); g.gain.setValueAtTime(.075, t + d * .6); g.gain.exponentialRampToValueAtTime(.001, t + d * .98);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(bus); o.start(t); o2.start(t); o.stop(t + d); o2.stop(t + d);
+  }
+  function bass(m, t, d, bus) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz(m);
+    g.gain.setValueAtTime(.32, t); g.gain.exponentialRampToValueAtTime(.001, t + d * .95); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d);
+  }
+  function stab(ms, t, bus) {
+    ms.forEach(m => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = hz(m);
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1800;
+      g.gain.setValueAtTime(.025, t); g.gain.exponentialRampToValueAtTime(.001, t + .12); o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + .14); });
+  }
+  function kick(t, bus, v) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+    g.gain.setValueAtTime(v || .5, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .18);
+  }
+  function bgmStart() {
+    gameWantsBgm = true;
+    if (bgm || !on || !init()) return;
+    const bus = ctx.createGain(); bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.linearRampToValueAtTime(.62, ctx.currentTime + .4); bus.connect(master);
+    const st = { bus, slot: 0, next: ctx.currentTime + .08 };
+    const sched = () => {
+      while (st.next < ctx.currentTime + .25) {
+        const k = fast ? 1.18 : 1, up = fast ? 2 : 0, E = .2 / k, t = st.next;
+        const bar = Math.floor(st.slot / 8) % 8, i = st.slot % 8;
+        const m = LEAD[bar][i];
+        if (m) lead(m + up, t, E * (LEAD[bar][i + 1] === null && i < 7 ? 2 : 1), bus);
+        bass(ROOT[bar] + up + (i % 2 ? 12 : 0), t, E, bus);
+        if (i % 2 === 1) stab(CHORD[bar].map(x => x + up), t, bus);
+        if (i === 0 || i === 4) kick(t, bus);
+        if (i === 2 || i === 6) noise(t, .12, 1900, .8, .22, 'bandpass', bus);
+        noise(t, .03, 8000, .5, i % 2 ? .05 : .08, 'highpass', bus);
+        st.slot++; st.next += E;
+      }
+    };
+    sched(); st.timer = setInterval(sched, 50); bgm = st;
+  }
+  function bgmStop(fade) {
+    gameWantsBgm = false;
+    if (!bgm) return;
+    const st = bgm; bgm = null; clearInterval(st.timer);
+    const t = ctx.currentTime; st.bus.gain.cancelScheduledValues(t); st.bus.gain.setValueAtTime(st.bus.gain.value, t); st.bus.gain.linearRampToValueAtTime(0, t + (fade || .05));
+    setTimeout(() => st.bus.disconnect(), 1500);
+  }
+  function sweep(type, f0, f1, dur, vel, t) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + .02);
+  }
+  const G = {
+    step() { const t = ctx.currentTime; noise(t, .04, 380, 1.2, .16, 'lowpass'); sweep('sine', 120, 70, .05, .08, t); },
+    jump() { const t = ctx.currentTime; sweep('square', 330, 900, .14, .07, t); sweep('sine', 440, 1200, .14, .12, t); },
+    boost() { const t = ctx.currentTime; const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate * .6, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b;
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(5000, t + .45);
+      const g = ctx.createGain(); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.45, t + .12); g.gain.exponentialRampToValueAtTime(.001, t + .6);
+      n.connect(f); f.connect(g); g.connect(sfxBus); n.start(t); sweep('sawtooth', 220, 880, .35, .06, t); },
+    gift() { const t = ctx.currentTime; box(88, t, .22, sfxBus, 1.2); box(95, t + .07, .2, sfxBus, 1.4); },
+    dash() { const t = ctx.currentTime; sweep('sawtooth', 70, 160, .9, .18, t); noise(t, 1.0, 900, .6, .4, 'lowpass'); noise(t + .05, .7, 3000, .8, .2); },
+    ready() { const t = ctx.currentTime; box(91, t, .2, sfxBus, 1); box(96, t + .1, .22, sfxBus, 1.4); },
+    crash() {
+      bgmStop(.03); const t = ctx.currentTime;
+      kick(t, sfxBus, .8); noise(t, .35, 700, .7, .6, 'lowpass'); noise(t, .15, 3000, 1, .3);
+      // 빠밤빠~밤 (내려가는 좌절 트롬본)
+      [[67, .28], [66, .28], [65, .28], [64, 1.1]].reduce((tt, [m, d], i) => {
+        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.value = hz(m - 12); f.type = 'lowpass'; f.frequency.value = 1100;
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.16, tt + .04); g.gain.setValueAtTime(.14, tt + d * .7); g.gain.linearRampToValueAtTime(0, tt + d);
+        if (i === 3) { lfo.frequency.value = 6; lg.gain.value = 6; lfo.connect(lg); lg.connect(o.frequency); lfo.start(tt); lfo.stop(tt + d); o.frequency.linearRampToValueAtTime(hz(m - 13), tt + d); }
+        o.connect(f); f.connect(g); g.connect(sfxBus); o.start(tt); o.stop(tt + d + .05); return tt + d;
+      }, t + .35);
+    },
+    fanfare() {
+      bgmStop(.2); const t = ctx.currentTime + .05;
+      const brass = (ms, tt, d, v) => ms.forEach(m => { [0, 7].forEach(c => { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c; f.type = 'lowpass'; f.frequency.setValueAtTime(900, tt); f.frequency.linearRampToValueAtTime(3200, tt + .06);
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(v, tt + .03); g.gain.setValueAtTime(v * .85, tt + d * .7); g.gain.exponentialRampToValueAtTime(.001, tt + d);
+        o.connect(f); f.connect(g); g.connect(sfxBus); o.start(tt); o.stop(tt + d + .05); }); });
+      // 빠바바밤! 빠~밤!
+      brass([67, 72], t, .14, .05); brass([67, 72], t + .15, .14, .05); brass([67, 72], t + .3, .14, .05);
+      brass([72, 76, 79], t + .45, .55, .05); brass([70, 74, 77], t + 1.0, .3, .045); brass([72, 76, 79, 84], t + 1.32, 1.6, .05);
+      kick(t + .45, sfxBus, .5); kick(t + 1.32, sfxBus, .6); noise(t + 1.32, 1.2, 7000, .4, .12, 'highpass');
+      [84, 88, 91, 96, 100].forEach((m, i) => box(m, t + 1.4 + i * .08, .1, sfxBus, 2));
+    },
+  };
+
+  window.HB_SND = {
+    seal() { unlock(); opened = true; stopMystery(1.2); if (on) sealSfx(); },
+    pop(v) { if (on && ctx) popSfx(v); },
+    birthday() { if (on && ctx) startBirthday(); },
+    quiet() { stopMystery(.5); stopBirthday(); },   // 게임 열 때
+    bgm(v) { if (v) { unlock(); bgmStart(); } else bgmStop(.3); },
+    fast(v) { fast = !!v; },
+    sfx(name) { if (on && ctx && G[name]) G[name](); else if (name === 'crash' || name === 'fanfare') bgmStop(); },
+  };
+})();

@@ -1,0 +1,34 @@
+// 참석 응답: 연령대·성별만 숫자로 집계 (개인 정보는 저장하지 않음)
+const { redis, noDb, readBody, rateLimited } = require('./_lib');
+
+const AGES = ['10대', '20대', '30대', '40대', '50대 이상'];
+const GENDERS = ['여성', '남성', '선택 안 함'];
+
+module.exports = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!redis) return noDb(res);
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false });
+  }
+  if (await rateLimited(req, 'rsvp', 3)) {
+    return res.status(429).json({ ok: false, error: '잠시 후 다시 시도해 주세요.' });
+  }
+  const body = await readBody(req);
+  const age = String(body.age || '');
+  const gender = String(body.gender || '');
+  if (!AGES.includes(age) || !GENDERS.includes(gender)) {
+    return res.status(400).json({ ok: false, error: '연령대와 성별을 골라 주세요.' });
+  }
+  await Promise.all([
+    redis.incr('rsvp:total'),
+    redis.hincrby('rsvp:age', age, 1),
+    redis.hincrby('rsvp:gender', gender, 1),
+    redis.hincrby('rsvp:cross', `${age}|${gender}`, 1),
+    // 게임 잠금 해제를 위해 확정한 응답, 친구 초대 링크로 들어와 확정한 응답은 따로 셈
+    body.via === 'game_lock' ? redis.incr('rsvp:lock') : null,
+    /^[a-z0-9]{8}$/.test(String(body.ref || '')) ? redis.incr('rsvp:ref') : null,
+  ]);
+  return res.status(200).json({ ok: true });
+};
