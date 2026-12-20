@@ -378,6 +378,15 @@ textarea.field{min-height:86px;resize:vertical}
 .card .map-img{border:0;border-radius:3px;margin-top:22px}
 .card .map-links{gap:8px;margin-top:12px}
 .card .map-links a,.card .map-links button,.card .map-links .kakao,.card .map-links .naver{background:transparent;color:var(--brown);border:1px solid rgba(184,146,74,.6);border-radius:999px;font-family:inherit;font-size:13px;font-weight:600}
+
+/* 달리기 게임 리본: 스파클링 골드 / 트랙 도착 문구 */
+.card .ribbon{background:linear-gradient(135deg,#f7e7b4 0%,#e3c071 35%,#b8893a 62%,#f3d98f 100%);color:#3A2A1E;font-weight:700;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 6px rgba(150,110,40,.25)}
+.card .ribbon::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);animation:ribbonShine 3.4s ease-in-out infinite}
+@keyframes ribbonShine{0%,55%{left:-60%}100%{left:140%}}
+.card .gc-fi{font-family:'Cormorant Garamond','Times New Roman',serif;font-size:14px;letter-spacing:.02em;color:#E8C46E;background:rgba(0,0,0,.32);padding:3px 9px}
+.card .gc-fi i{font-style:italic;font-weight:500;opacity:.9}
+.card .gc-fi b{font-weight:600;letter-spacing:.04em;color:#F6DE97}
 </style>
 </head>
 <body>
@@ -451,7 +460,7 @@ textarea.field{min-height:86px;resize:vertical}
         <button class="gcard" id="gameOpen" type="button" aria-label="미니게임 열기: 1등하고 선물 받자">
           <span class="ribbon">달리기 게임</span>
           <span class="gc-title">1등하고 선물 받자!</span>
-          <span class="gc-track" aria-hidden="true"><span class="gc-st">1번 출구</span><span class="gc-fi">separates</span><span class="gc-runner"></span></span>
+          <span class="gc-track" aria-hidden="true"><span class="gc-fi"><i>Road to</i> <b>separates</b> 🏁</span><span class="gc-runner"></span></span>
           <span class="gc-foot"><span class="gc-top" id="gcTop">첫 1등에 도전하세요!</span><span class="gc-play">▶ PLAY</span></span>
         </button>
         <p class="game-note"><b>*현장 인증 시(+오프라인 참여 필수)만 선물 증정</b><span>· 기록 마감 ~12/25 11시</span></p>
