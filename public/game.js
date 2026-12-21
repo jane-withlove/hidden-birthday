@@ -10,7 +10,7 @@
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
   const FLY_T = 2, FLY_MUL = 1.5;        // 날개 비행: 2초 무적 + 1.5배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
-  const GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
@@ -48,10 +48,10 @@
   let player, P, shadowBlob, snow;
   let obstacles = [], giftsArr = [], pops = [];
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
-  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, autoNext = 'fly', trailT = 0, runReq = null;
+  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, autoNext = 'fly', trailT = 0, runReq = null;
   let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
-  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC);
+  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC);
   // 날아오르는 비둘기: 0 ~ 0.7m 사이를 오르내림
   const flyY = (o, t) => o.fly ? o.fly.amp * (.5 - .5 * Math.cos(o.fly.w * t + o.fly.ph)) : 0;
   const hitAt = (o, x, y, t) => { if (o.gone || Math.abs(o.x - x) >= o.w / 2 + .22) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
@@ -437,6 +437,8 @@
   }
 
   function makeCourse() {
+    // 모든 사람이 같은 코스를 달림 (고정 시드) → 연습할수록 기록이 줄어듦
+    let seed = 1225; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     [...obstacles, ...giftsArr].forEach(o => scene.remove(o.mesh));
     baits.forEach(b => { scene.remove(b.devil); scene.remove(b.bub); scene.remove(b.bait); });
     helpers.forEach(h => scene.remove(h.g));
@@ -447,11 +449,11 @@
       m.traverse(o => { if (o.isMesh) o.castShadow = true; });
       scene.add(m);
       const o = { x, w: def.w, h: def.h, mesh: m, kind: k, fly: null };
-      if (k === 'pigeon' && sec !== '고가 아래 직진' && Math.random() < .55) o.fly = { amp: .45 + Math.random() * .25, w: 2.4 + Math.random() * 1.2, ph: Math.random() * 6.28 };
+      if (k === 'pigeon' && sec !== '고가 아래 직진' && R() < .55) o.fly = { amp: .45 + R() * .25, w: 2.4 + R() * 1.2, ph: R() * 6.28 };
       obstacles.push(o);
     };
-    // 악마 등장 위치 (판마다 조금씩 다르게)
-    const r0 = () => (Math.random() - .5) * 10;
+    // 악마 등장 위치
+    const r0 = () => (R() - .5) * 10;
     const plan = [{ at: 42 + r0(), k: 'drun' }, { at: 95 + r0(), k: 'tempt' }, { at: 150 + r0(), k: 'dfight' }, { at: 178 + r0(), k: 'drun' }, { at: 205 + r0(), k: 'tempt' }].sort((a, b) => a.at - b.at);
     while (x < TOTAL - 10) {
       const sec = secAt(x).name, prog = x / TOTAL;
@@ -460,13 +462,13 @@
         const k = plan.shift().k;
         if (k === 'tempt') addBait(x);
         else addDevil(k, x);
-      } else place(pool[(Math.random() * pool.length) | 0], x, sec);
+      } else place(pool[(R() * pool.length) | 0], x, sec);
       // 연속 점프 구간: 작은 장애물 2개가 붙어서 나옴 (교차로부터, 뒤로 갈수록 자주)
       let pair = false;
-      if (x > 72 && Math.random() < .18 + prog * .3) { x += 2.5; place(Math.random() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
-      const gap = 11.5 - prog * 3.8 + Math.random() * 3 + (pair ? 2.5 : 0);   // 11.5~14.5m → 7.7~10.7m 로 점점 좁아짐 (연속 구간 뒤엔 숨 돌릴 틈)
+      if (x > 72 && R() < .18 + prog * .3) { x += 2.5; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
+      const gap = 11.5 - prog * 3.8 + R() * 3 + (pair ? 2.5 : 0);   // 11.5~14.5m → 7.7~10.7m 로 점점 좁아짐 (연속 구간 뒤엔 숨 돌릴 틈)
       // 장애물 사이: ⚡부스터(바닥) 또는 🎁선물(공중) 중 하나
-      const r = Math.random(), mid = x + gap * .5;
+      const r = R(), mid = x + gap * .5;
       if (r < .38 && nB < MAX_BOOSTS) { addItem('boost', mid, .62); nB++; }
       else if (r < .76 && nG < MAX_GIFTS) { addItem('gift', mid, 2.05); nG++; }
       x += gap;
@@ -501,7 +503,7 @@
   // ---------- 게임 흐름 ----------
   function reset() {
     dist = 0; speed = SPEED0; vy = 0; py = 0; gifts = 0; passed = 0; finished = false; runT = 0; curSec = '';
-    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
+    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
     player.rotation.x = 0; makeCourse(); hud(); placeCamera(true);
   }
   function start() {
@@ -551,7 +553,22 @@
     if (state === 'ready') { begin(); }
     if (state !== 'run') return;
     if (flyLeft > 0) return;
-    if (py <= .001) { vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); }
+    if (py <= .001) { vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect(); }
+  }
+  // ✨ 퍼펙트 점프: 넘을 수 있는 가장 늦은 순간 직전(0.12초 안)에 뛰면, 그 장애물을 넘었을 때 -0.1초
+  function markPerfect() {
+    let o = null, front = 1e9;
+    for (const c of obstacles) {
+      if (c.devil || c.gone || c.passed || c.fly) continue;
+      const f = c.x - c.w / 2 - .22 - dist;
+      if (f >= 0 && f < front) { front = f; o = c; }
+    }
+    if (!o) return;
+    const hh = o.h - .08, disc = JUMP_V * JUMP_V + 2 * GRAV * hh;
+    if (disc <= 0) return;
+    const tUp = (JUMP_V - Math.sqrt(disc)) / -GRAV, tDown = (JUMP_V + Math.sqrt(disc)) / -GRAV;
+    const tFront = front / speed, tBack = (front + o.w + .44) / speed;
+    if (tFront >= tUp && tFront <= tUp + .12 && tBack <= tDown) o.perf = true;
   }
   function hud() {
     $('gDist').textContent = Math.floor(dist) + 'm';
@@ -578,7 +595,7 @@
     $('gOverSub').textContent = fin ? L('완주 기록', 'Your time') : L(`separates까지 ${TOTAL - Math.floor(dist)}m 남았어요`, `Only ${TOTAL - Math.floor(dist)}m to go!`);
     $('gFinal').textContent = fin ? fmt(record()) : Math.floor(dist) + 'm';
     $('gBreak').textContent = fin
-      ? L(`주행 ${fmt(runT)}` + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
+      ? L(`주행 ${fmt(runT)}` + (perfects ? ` · 퍼펙트 ${perfects}개 -${(perfects * PERF_SEC).toFixed(1)}초` : '') + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (perfects ? ` · ${perfects} perfect −${(perfects * PERF_SEC).toFixed(1)}s` : '') + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
       : L('완주해야 기록이 남아요. 다시 도전!', 'Finish the run to make the board. Go again!');
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
     $('gSaveBox').hidden = !fin || !!window.HB_closed;
@@ -586,7 +603,25 @@
     $('gPhoto').hidden = !fin;
     const l = playsLeft();
     $('gRetry').textContent = retryText(l);
-    setTimeout(() => { $('gOver').hidden = false; loadRank(); }, fin ? 1200 : 700);
+    const gap = $('gGap'); gap.textContent = ''; gap.hidden = true;
+    setTimeout(() => { $('gOver').hidden = false; loadRank().then(() => { if (fin) gapMsg(record()); }); }, fin ? 1200 : 700);
+  }
+
+  // 1등과의 차이를 숫자로 보여줘서 "조금만 더" 하게 만들기
+  function gapMsg(rec) {
+    const top = window.__hbTop, el = $('gGap'); if (!el) return;
+    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
+    let t;
+    if (!top) t = L('🥇 아직 기록이 없어요. 저장하면 바로 1등!', '🥇 No times yet. Save now and you’re #1!');
+    else if (rec * 1000 < top.ms) t = L('🥇 지금 기록이면 1등! 꼭 저장하세요', '🥇 That’s a new #1! Save it now');
+    else if (mine && mine.name === top.name) t = L('👑 지금 1등은 나! 기록을 더 줄여서 지켜보세요', '👑 You’re #1! Shave more time to stay on top');
+    else {
+      const d = rec - top.ms / 1000, n = Math.ceil((d + .0005) / GIFT_SEC);
+      t = n <= MAX_GIFTS
+        ? L(`🔥 1등까지 ${d.toFixed(1)}초! 선물 ${n}개만 더 먹으면 역전`, `🔥 ${d.toFixed(1)}s off #1! Grab ${n} more gift${n > 1 ? 's' : ''} to take the lead`)
+        : L(`🔥 1등까지 ${d.toFixed(1)}초! 퍼펙트 점프와 천사로 줄여보세요`, `🔥 ${d.toFixed(1)}s off #1! Use perfect jumps and angels to close the gap`);
+    }
+    el.textContent = t; el.hidden = false;
   }
 
   function placeCamera(snap) {
@@ -633,6 +668,7 @@
         if (hitAt(o, dist, py, gt)) { endGame(false); pop(new T.Vector3(dist, .8, .1), 0xffffff); break; }
         if (!o.passed && dist > o.x + o.w / 2 + .22) {
           o.passed = true; passed++;
+          if (o.perf) { perfects++; pop(new T.Vector3(o.x, o.h + .4, .1), 0xfff1c2); SND('gift'); toast(L(`✨ PERFECT! -0.1초 (${perfects})`, `✨ PERFECT! -0.1s (${perfects})`), 800); }
           if (angels + charges < ANGEL_MAX && ++passSince >= ANGEL_NEED) { passSince = 0; charges++; SND('ready'); toast(L('😇 천사 충전!', '😇 Angel ready!'), 900); }
         }
       }
@@ -769,7 +805,7 @@
     try { localStorage.setItem('hb_nick', name); } catch {}
     const st = runReq ? await runReq : null;
     if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = L('출발 기록을 확인하지 못했어요. 다시 달려 주세요.', 'We missed your start. Run it again!'); return; }
-    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, passed, finished: true };
+    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, passed, finished: true };
     const r = await api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.ok) {
       runReq = null;

@@ -184,6 +184,8 @@ textarea.field{min-height:86px;resize:vertical}
 .g-how b{display:block;font-size:22px}
 .g-big{font-size:40px;font-weight:700;color:var(--gold-hi);margin-top:10px;font-variant-numeric:tabular-nums}
 .g-break{font-size:12.5px!important}
+.g-gap{margin:8px auto 0;padding:7px 12px;border-radius:999px;background:rgba(246,222,151,.16);color:var(--gold-hi);font-size:13px;font-weight:700;display:inline-block}
+.g-gap[hidden]{display:none}
 .g-save{display:flex;gap:8px;margin-top:14px}
 .g-save input{flex:1;min-width:0;padding:12px;border-radius:10px;border:1px solid rgba(232,196,110,.6);background:rgba(255,241,218,.1);color:var(--cream);font:inherit;font-size:16px}
 .g-save button{padding:0 14px;border-radius:10px;border:0;background:var(--gold);color:#5a1210;font-weight:700}
@@ -680,6 +682,7 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
         <p id="gOverSub"></p>
         <div class="g-big" id="gFinal">0</div>
         <p class="g-break" id="gBreak"></p>
+        <p class="g-gap" id="gGap" hidden></p>
         <figure class="g-photo" id="gPhoto" hidden><img src="assets/route5.webp" alt="separates 입구 실제 모습"><figcaption data-i18n="gPhotoCap">실제 입구는 이렇게 생겼어요</figcaption></figure>
         <div id="gSaveBox"><div class="g-save"><input id="gName" maxlength="10" placeholder="닉네임 (10자)" autocomplete="nickname"><button id="gSave" data-i18n="gSave">기록 남기기</button></div></div>
         <p class="msg" id="gSaveMsg" role="status"></p>
