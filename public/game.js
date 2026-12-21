@@ -10,7 +10,7 @@
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
   const FLY_T = 2, FLY_MUL = 1.7;        // 날개 비행: 2초 무적 + 1.7배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
-  const PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
@@ -48,10 +48,11 @@
   let player, P, shadowBlob, snow;
   let obstacles = [], giftsArr = [], pops = [];
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
-  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, jumpBuf = 0, airJump = false, autoNext = 'fly', trailT = 0, runReq = null;
+  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, roles = { fly: false, cheer: false, devil: false }, jumpBuf = 0, airJump = false, autoNext = 'fly', trailT = 0, runReq = null;
   let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
-  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC);
+  const master = () => roles.fly && roles.cheer && roles.devil;   // 😇 천사 마스터: 비행·응원단·악마 처치를 한 판에 모두
+  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC - (master() ? MASTER_SEC : 0));
   // 날아오르는 비둘기: 0 ~ 0.7m 사이를 오르내림
   const flyY = (o, t) => o.fly ? o.fly.amp * (.5 - .5 * Math.cos(o.fly.w * t + o.fly.ph)) : 0;
   const hitAt = (o, x, y, t) => { if (o.gone || Math.abs(o.x - x) >= o.w / 2 + .22) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
@@ -514,7 +515,7 @@
   // ---------- 게임 흐름 ----------
   function reset() {
     dist = 0; speed = SPEED0; vy = 0; py = 0; gifts = 0; passed = 0; finished = false; runT = 0; curSec = '';
-    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; jumpBuf = 0; airJump = false; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
+    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; roles = { fly: false, cheer: false, devil: false }; jumpBuf = 0; airJump = false; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
     player.rotation.x = 0; makeCourse(); hud(); placeCamera(true);
   }
   function start() {
@@ -534,25 +535,25 @@
     const target = obstacles.find(o => o.devil && !o.gone && o.x - dist > -.5 && o.x - dist < 14);
     if (target && target.kind === 'drun') {
       // 달려오는 악마 → 천사가 대신 싸움
-      target.gone = true;
+      target.gone = true; roles.devil = true;
       const a = makeAngel(); a.position.set(target.x - .7, 2.6, .1); scene.add(a);
       helpers.push({ g: a, kind: 'fight', life: .9, target });
       SND('fight'); toast(L('😇 천사가 대신 싸워요!', '😇 Your angel’s got this!'));
     } else if (target && target.kind === 'dfight') {
       // 싸우는 악마들 → 천사가 길 밖으로 밀어냄
-      target.gone = true;
+      target.gone = true; roles.devil = true;
       const a = makeAngel(); a.position.set(target.x - .4, 2.4, 1.6); scene.add(a);
       helpers.push({ g: a, kind: 'push', life: 1.2, target });
       SND('push'); toast(L('😇 천사가 악마들을 밀어내요!', '😇 Angel’s clearing them out!'));
-    } else if (autoNext === 'fly') {
-      autoNext = 'cheer'; flyLeft = FLY_T; vy = 0;
+    } else if (!roles.fly || (roles.cheer && autoNext === 'fly')) {   // 아직 안 쓴 역할이 먼저 나옴
+      autoNext = 'cheer'; roles.fly = true; flyLeft = FLY_T; vy = 0;
       [-1, 1].forEach(sd => { const a = makeAngel(); a.scale.setScalar(.8); scene.add(a); helpers.push({ g: a, kind: 'carry', sd, life: FLY_T }); });
       SND('fly'); toast(L('😇 날개 비행! 2초 무적', '😇 Wing lift! 2s invincible'));
     } else {
-      autoNext = 'fly'; cheerLeft = CHEER_T;
+      autoNext = 'fly'; roles.cheer = true; cheerLeft = CHEER_T;
       const lines = [L('할 수 있어! 🎺', 'You got this! 🎺'), L('달려라~! 🥁', 'Go go go! 🥁'), L('거의 다 왔어! ✨', 'Almost there! ✨')];
       ['trumpet', 'drum', 'trumpet', 'drum', 'trumpet', 'drum'].forEach((it, i) => { const a = makeAngel(it); a.scale.setScalar(.85); a.rotation.y = Math.PI; if (i % 2 === 0) { const bb = cheerBubble(lines[i / 2], i / 2); bb.visible = i === 0; a.userData.bubble = bb; a.add(bb); } scene.add(a); helpers.push({ g: a, kind: 'cheer', i, life: CHEER_T }); });
-      SND('choir'); toast(L('😇 천사 응원단 출동! 가속 + 선물 자석', '😇 Cheer squad! Speed-up + gift magnet'));
+      SND('choir'); toast(L('😇 천사 응원단 출동! 가속 + 길 정리', '😇 Cheer squad! Speed-up + path cleared'));
     }
     fxClass(); hud();
   }
@@ -614,9 +615,10 @@
     $('gOverSub').textContent = fin ? L('완주 기록', 'Your time') : L(`separates까지 ${TOTAL - Math.floor(dist)}m 남았어요`, `Only ${TOTAL - Math.floor(dist)}m to go!`);
     $('gFinal').textContent = fin ? fmt(record()) : Math.floor(dist) + 'm';
     $('gBreak').textContent = fin
-      ? L(`주행 ${fmt(runT)}` + (perfects ? ` · 퍼펙트 ${perfects}개 -${(perfects * PERF_SEC).toFixed(1)}초` : '') + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (perfects ? ` · ${perfects} perfect −${(perfects * PERF_SEC).toFixed(1)}s` : '') + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
+      ? L(`주행 ${fmt(runT)}` + (perfects ? ` · 퍼펙트 ${perfects}개 -${(perfects * PERF_SEC).toFixed(1)}초` : '') + (master() ? ' · 😇 천사 마스터 -0.5초' : '') + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (perfects ? ` · ${perfects} perfect −${(perfects * PERF_SEC).toFixed(1)}s` : '') + (master() ? ' · 😇 Angel Master −0.5s' : '') + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
       : L('완주해야 기록이 남아요. 다시 도전!', 'Finish the run to make the board. Go again!');
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
+    if (fin && master()) toast(L('😇 천사 마스터! -0.5초', '😇 Angel Master! −0.5s'), 1800, true);
     pendingSave = fin && !window.HB_closed; lastRec = record(); $('gSaveBox').classList.toggle('need', pendingSave);
     if (pendingSave) { $('gSaveMsg').textContent = L('🏆 닉네임을 써야 순위와 1등 인증코드가 남아요', '🏆 Add a nickname to get on the board and get a winner code'); try { const n = localStorage.getItem('hb_nick'); if (n && !$('gName').value) $('gName').value = n; } catch {} }
     $('gSaveBox').hidden = !fin || !!window.HB_closed;
@@ -677,6 +679,10 @@
         if (!o.active && o.x - dist < 22) { o.active = true; SND('devil'); }
         if (o.active && o.x > dist - 6) { o.x -= DEVIL_V * dt; o.mesh.position.x = o.x; }
       }
+      // 🎺 응원단: 천사들 줄(앞 5m)에 닿는 일반 장애물을 하나씩 치움 → 퍼펙트로 인정
+      if (cheerLeft > 0) for (const o of obstacles) if (!o.gone && !o.devil && o.x - dist < 5.2 && o.x - dist > -.3) {
+        o.gone = true; o.cleared = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .7, .1), 0xffe9a8); pop(new T.Vector3(o.x, 1.2, .1), 0xfff1c2); SND('gift');
+      }
       for (const o of obstacles) {
         if (!o.gone && (flyLeft > 0 || graceLeft > 0) && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
         // 😈 점프 중(발이 땅에서 떨어진 상태)에 악마에 닿으면 무조건 물리침
@@ -690,6 +696,7 @@
         if (hitAt(o, dist, py, gt)) { endGame(false); pop(new T.Vector3(dist, .8, .1), 0xffffff); break; }
         if (!o.passed && dist > o.x + o.w / 2 + .22) {
           o.passed = true; passed++;
+          if (o.cleared && !o.perf) perfects++;
           if (o.perf) { perfects++; pop(new T.Vector3(o.x, o.h + .4, .1), 0xfff1c2); SND('gift'); toast(L(`✨ PERFECT! -0.1초 (${perfects})`, `✨ PERFECT! -0.1s (${perfects})`), 800); }
           if (angels + charges < ANGEL_MAX && ++passSince >= ANGEL_NEED) { passSince = 0; charges++; SND('ready'); toast(L('😇 천사 충전!', '😇 Angel ready!'), 900); }
         }
@@ -832,7 +839,7 @@
     try { localStorage.setItem('hb_nick', name); } catch {}
     const st = runReq ? await runReq : null;
     if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = L('출발 기록을 확인하지 못했어요. 다시 달려 주세요.', 'We missed your start. Run it again!'); return; }
-    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, passed, finished: true };
+    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, master: master(), passed, finished: true };
     const r = await api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.ok) {
       runReq = null;
