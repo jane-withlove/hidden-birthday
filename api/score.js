@@ -24,6 +24,27 @@ const SEQ_BASE = 1e6;
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 헷갈리는 0/O, 1/I/L 제외
 const newCode = () => 'HB-' + Array.from({ length: 4 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join('');
 const toMs = (v) => Math.floor(Number(v) / SEQ_BASE);
+// 닉네임 비밀번호(숫자 4자리): 해시로만 저장, 닉네임마다 10분에 5번까지 틀릴 수 있음
+const pinHash = (name, pin) => crypto.createHash('sha256').update('hb-pin|' + name + '|' + pin).digest('hex');
+async function checkPin(name, pin, token, allowCreate) {
+  if (!/^\d{4}$/.test(pin)) return { status: 400, body: { ok: false, pinBad: true, error: '비밀번호 숫자 4자리를 입력해 주세요.' } };
+  const failKey = 'rl:pin:' + name;
+  if (Number(await redis.get(failKey) || 0) >= 5) return { status: 429, body: { ok: false, error: '비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.' } };
+  const h = pinHash(name, pin), saved = await redis.hget('game:pin', name);
+  if (saved) {
+    if (String(saved) === h) return null;
+  } else if (allowCreate) {
+    // 비밀번호가 없는 예전 닉네임: 처음 쓴 브라우저에서만 비밀번호를 정할 수 있음
+    const owner = await redis.hget('game:owner', name);
+    if (owner && String(owner) !== 't:' + token) return { status: 409, body: { ok: false, taken: true, error: '이미 다른 분이 쓰는 닉네임이에요. 다른 닉네임을 써 주세요.' } };
+    if (await redis.hsetnx('game:pin', name, h)) return null;
+    if (String(await redis.hget('game:pin', name)) === h) return null;
+  } else {
+    return { status: 404, body: { ok: false, error: '그 닉네임의 기록을 찾지 못했어요.' } };
+  }
+  const n = await redis.incr(failKey); if (n === 1) await redis.expire(failKey, 600);
+  return { status: 401, body: { ok: false, pinWrong: true, error: saved ? '이미 쓰는 닉네임이에요. 내 닉네임이면 비밀번호를 확인해 주세요.' : '비밀번호가 맞지 않아요.' } };
+}
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -53,6 +74,18 @@ module.exports = async (req, res) => {
     return res.status(200).json({ ok: true, runId });
   }
 
+  // 내 인증코드 다시 보기: 닉네임 + 비밀번호
+  if (b.action === 'code') {
+    if (await rateLimited(req, 'code', 10)) return res.status(429).json({ ok: false, error: '잠시 후 다시 시도해 주세요.' });
+    const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 10);
+    if (!name) return res.status(400).json({ ok: false, error: '닉네임을 입력해 주세요.' });
+    const bad = await checkPin(name, String(b.pin || ''), '', false);
+    if (bad) return res.status(bad.status).json(bad.body);
+    const code = await redis.hget('game:code', name), sc = await redis.zscore(RANK, name);
+    if (!code || sc == null) return res.status(404).json({ ok: false, error: '그 닉네임의 기록을 찾지 못했어요.' });
+    return res.status(200).json({ ok: true, name, code: String(code), best: toMs(sc), rank: (await redis.zrank(RANK, name)) + 1 });
+  }
+
   // 완주 기록 저장
   if (await rateLimited(req, 'score', 6)) return res.status(429).json({ ok: false, error: '잠시 후 다시 시도해 주세요.' });
   const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 10);
@@ -63,6 +96,10 @@ module.exports = async (req, res) => {
 
   if (!name) return res.status(400).json({ ok: false, error: '닉네임을 입력해 주세요.' });
   if (!/^[a-f0-9]{32}$/.test(token) || !/^[a-f0-9]{24}$/.test(runId)) return res.status(400).json({ ok: false, error: '잠시 후 다시 시도해 주세요.' });
+
+  // 닉네임 + 비밀번호 확인 (틀려도 이번 기록은 다시 저장할 수 있게 출발 기록을 지우기 전에 확인)
+  const bad = await checkPin(name, String(b.pin || ''), token, true);
+  if (bad) return res.status(bad.status).json(bad.body);
 
   const startAt = Number(await redis.get('run:' + runId));
   if (!startAt) return res.status(400).json({ ok: false, error: '출발 기록을 확인하지 못했어요. 다시 달려 주세요.' });
@@ -77,12 +114,7 @@ module.exports = async (req, res) => {
     runMs <= elapsed + 400;   // 실제로 흐른 시간보다 짧은 기록은 불가
   if (!valid) return res.status(400).json({ ok: false, error: '기록을 확인할 수 없어요. 다시 달려 주세요.' });
 
-  // 닉네임 잠금: 처음 기록을 남긴 기기(토큰)만 그 닉네임을 쓸 수 있음
-  const ownerVal = 't:' + token;
-  if (!(await redis.hsetnx('game:owner', name, ownerVal))) {
-    const owner = String(await redis.hget('game:owner', name));
-    if (owner !== ownerVal) return res.status(409).json({ ok: false, taken: true, error: '이미 다른 분이 쓰는 닉네임이에요. 다른 닉네임을 써 주세요.' });
-  }
+  await redis.hsetnx('game:owner', name, 't:' + token);   // 처음 쓴 브라우저 기록 (참고용)
   // 인증코드: 닉네임마다 하나, 처음 저장할 때 만들고 이후엔 그대로
   await redis.hsetnx('game:code', name, newCode());
   const code = String(await redis.hget('game:code', name));

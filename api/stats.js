@@ -21,13 +21,13 @@ module.exports = async (req, res) => {
 
   // 게임 순위 초기화 (관리자 페이지 버튼)
   if (req.method === 'POST' && String(req.query && req.query.action || '') === 'resetAll') {
-    await redis.del('game:time', 'game:seq', 'game:owner', 'game:code',
+    await redis.del('game:time', 'game:seq', 'game:owner', 'game:code', 'game:pin',
       'rsvp:total', 'rsvp:age', 'rsvp:gender', 'rsvp:cross', 'rsvp:party', 'rsvp:people', 'rsvp:lock', 'rsvp:ref',
       'guestbook', 'ref:shares', 'ref:visits', 'ref:shares_by', 'ref:visits_by');
     return res.status(200).json({ ok: true, reset: 'all' });
   }
   if (req.method === 'POST' && String(req.query && req.query.action || '') === 'resetGame') {
-    await redis.del('game:time', 'game:seq', 'game:owner', 'game:code');
+    await redis.del('game:time', 'game:seq', 'game:owner', 'game:code', 'game:pin');
     return res.status(200).json({ ok: true, reset: true });
   }
 

@@ -87,13 +87,16 @@
     gExit: 'Exit',
     gPhotoCap: 'Here’s what the entrance looks like',
     gSave: 'Save',
+    gPinNote: 'New nickname? This sets its PIN · Use the same nickname + PIN on any phone or browser to keep your record',
+    gcFindS: '🔑 Show my winner code again',
+    gcFGo: 'Check',
     gGoYes: '🎉 Count me in',
     gGoNo: '💌 Guestbook',
     gGoMap: 'Directions',
     gInvite: '👥 Challenge a friend to beat my time',
     gRankH: '🏆 TOP 10 <small>· Ties go to whoever played first</small>',
   };
-  const PH = { gbCustom: 'Write your own birthday message', gbName: 'Leave it blank to post as “Anonymous”', gName: 'Nickname (max 10)' };
+  const PH = { gbCustom: 'Write your own birthday message', gbName: 'Leave it blank to post as “Anonymous”', gName: 'Nickname', gPin: 'PIN', gcFName: 'Nickname', gcFPin: 'PIN' };
   // 칩·구간 이름 등 짧은 표시 문구 (값은 한국어 그대로 서버에 보냄)
   const WORD = {
     '10대': 'Teens', '20대': '20s', '30대': '30s', '40대': '40s', '50대 이상': '50+',
@@ -114,6 +117,11 @@
     '이미 다른 분이 쓰는 닉네임이에요. 다른 닉네임을 써 주세요.': 'That nickname’s taken. Try another one!',
     '12/25 오전 11시에 기록이 마감됐어요. 게임은 계속 즐길 수 있어요!': 'The leaderboard closed Dec 25, 11 AM. You can still play for fun!',
     '연령대, 성별, 방문 인원을 골라 주세요.': 'Pick your age, gender, and party size.',
+    '비밀번호 숫자 4자리를 입력해 주세요.': 'Enter a 4-digit PIN.',
+    '비밀번호를 여러 번 틀렸어요. 10분 뒤에 다시 시도해 주세요.': 'Too many wrong PINs. Try again in 10 minutes.',
+    '그 닉네임의 기록을 찾지 못했어요.': 'No record found for that nickname.',
+    '이미 쓰는 닉네임이에요. 내 닉네임이면 비밀번호를 확인해 주세요.': 'That nickname’s in use. If it’s yours, check your PIN.',
+    '비밀번호가 맞지 않아요.': 'Wrong PIN.',
   };
 
   window.L = (ko, en) => (lang === 'en' ? en : ko);

@@ -141,6 +141,17 @@ textarea.field{min-height:86px;resize:vertical}
 .gc-mine{margin:8px auto 0;padding:8px 12px;border-radius:10px;border:1px dashed rgba(232,196,110,.6);font-size:13px;display:inline-block}
 .gc-mine b{letter-spacing:.1em;color:var(--gold-hi)}
 .gc-mine[hidden]{display:none}
+.g-save input.pin{flex:0 0 88px;text-align:center;letter-spacing:.2em}
+input.pin::placeholder{letter-spacing:0;font-size:13px}
+.g-pinnote{margin:6px 0 0;font-size:11px!important;line-height:1.45;opacity:.75}
+.gc-find{margin:10px auto 0;font-size:12.5px;color:#6E5A48}
+.gc-find summary{cursor:pointer;list-style:none;display:inline-block;border-bottom:1px solid rgba(110,90,72,.35)}
+.gc-find summary::-webkit-details-marker{display:none}
+.gc-find-f{display:flex;gap:6px;margin-top:8px}
+.gc-find-f input{flex:1;min-width:0;padding:9px 10px;border-radius:9px;border:1px solid rgba(184,146,74,.55);background:#fff;font:inherit;font-size:16px;color:#3A2A1E}
+.gc-find-f input.pin{flex:0 0 88px;text-align:center;letter-spacing:.2em}
+.gc-find-f button{padding:0 14px;border-radius:9px;border:0;background:#9E2422;color:#fff;font-weight:700;font-size:13px}
+.gc-find-msg{margin-top:6px;font-size:12px;color:#9E2422}
 .msg{min-height:20px;margin-top:10px;font-size:13.5px;text-align:center;color:var(--gold-hi)}
 .done{text-align:center;padding:10px 0;font-size:17px;line-height:1.7}
 .done big{display:block;font-size:30px;margin-bottom:6px}
@@ -555,6 +566,10 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
         </button>
         <p class="game-note" data-i18n="gameNote"><b>*현장 인증 시(+오프라인 참여 필수)만 선물 증정</b><span>· 기록 마감 ~12/25 11시</span></p>
         <p class="gc-mine" id="gcMine" hidden></p>
+        <details class="gc-find" id="gcFind"><summary data-i18n="gcFindS">🔑 내 인증코드 다시 보기</summary>
+          <div class="gc-find-f"><input id="gcFName" maxlength="10" placeholder="닉네임" autocomplete="nickname"><input id="gcFPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="비번4자리" autocomplete="off" aria-label="비밀번호 숫자 4자리"><button type="button" id="gcFGo" data-i18n="gcFGo">확인</button></div>
+          <p class="gc-find-msg" id="gcFMsg" role="status"></p>
+        </details>
         <p class="msg" id="gameMsg" role="status"></p>
       </div>
       <p class="eyebrow sec reveal">Party Info</p>
@@ -716,7 +731,7 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
         <p class="g-break" id="gBreak"></p>
         <p class="g-gap" id="gGap" hidden></p>
         <figure class="g-photo" id="gPhoto" hidden><img src="assets/route5.webp" alt="separates 입구 실제 모습"><figcaption data-i18n="gPhotoCap">실제 입구는 이렇게 생겼어요</figcaption></figure>
-        <div id="gSaveBox"><div class="g-save"><input id="gName" maxlength="10" placeholder="닉네임 (10자)" autocomplete="nickname"><button id="gSave" data-i18n="gSave">기록 남기기</button></div></div>
+        <div id="gSaveBox"><div class="g-save"><input id="gName" maxlength="10" placeholder="닉네임" autocomplete="nickname"><input id="gPin" class="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="비번4자리" autocomplete="off" aria-label="비밀번호 숫자 4자리"><button id="gSave" data-i18n="gSave">기록 남기기</button></div><p class="g-pinnote" data-i18n="gPinNote">처음 쓰는 닉네임이면 비밀번호가 새로 정해져요 · 다른 폰·브라우저에서도 같은 닉네임+비번으로 이어서 기록돼요</p></div>
         <p class="msg" id="gSaveMsg" role="status"></p>
         <p class="g-code" id="gCode" hidden></p>
         <div class="g-btns"><button class="btn yes" id="gGoYes" data-i18n="gGoYes">🎉 참가 확정하기</button><button class="btn" id="gGoNo" data-i18n="gGoNo">💌 방명록 작성</button></div>
@@ -917,6 +932,18 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
     }
   }
   window.HB_refreshTop = loadTop;
+  // 🔑 다른 브라우저에서 저장한 인증코드 찾기 (닉네임 + 비밀번호)
+  $('gcFGo').addEventListener('click', async () => {
+    const name = $('gcFName').value.trim().replace(/\s+/g, ' ').slice(0, 10), pin = $('gcFPin').value.trim(), m = $('gcFMsg');
+    if (!name || !/^\d{4}$/.test(pin)) { m.textContent = L('닉네임과 비밀번호 숫자 4자리를 입력해 주세요.', 'Enter your nickname and 4-digit PIN.'); return; }
+    m.textContent = L('확인 중…', 'Checking…');
+    const r = await api('/api/score', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'code', name, pin }) });
+    if (r && r.ok) {
+      const mine = { name: r.name, code: r.code, best: r.best }; window.__hbMine = mine;
+      try { localStorage.setItem('hb_mine_v3', JSON.stringify(mine)); localStorage.setItem('hb_nick', r.name); const ps = JSON.parse(localStorage.getItem('hb_pins') || '{}'); ps[r.name] = pin; localStorage.setItem('hb_pins', JSON.stringify(ps)); } catch {}
+      m.textContent = ''; $('gcFind').open = false; loadTop();
+    } else m.textContent = window.HB_trErr ? window.HB_trErr((r && r.error) || '') : ((r && r.error) || '');
+  });
   // 언어 버튼: 초대장을 내려 읽는 동안에는 숨기고 맨 위에서만 보이게
   (() => { const sw = document.querySelector('.page-lang'); if (!sw) return; const f = () => sw.classList.toggle('away', scrollY > 160); addEventListener('scroll', f, { passive: true }); f(); })();
   if (window.HB_onLang) window.HB_onLang(() => loadTop());

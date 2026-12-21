@@ -620,7 +620,7 @@
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
     if (fin && master()) toast(L('😇 천사 마스터! -0.5초', '😇 Angel Master! −0.5s'), 1800, true);
     pendingSave = fin && !window.HB_closed; lastRec = record(); $('gSaveBox').classList.toggle('need', pendingSave);
-    if (pendingSave) { $('gSaveMsg').textContent = L('🏆 닉네임을 써야 순위와 1등 인증코드가 남아요', '🏆 Add a nickname to get on the board and get a winner code'); try { const n = localStorage.getItem('hb_nick'); if (n && !$('gName').value) $('gName').value = n; } catch {} }
+    if (pendingSave) { $('gSaveMsg').textContent = L('🏆 닉네임+비밀번호를 써야 순위와 1등 인증코드가 남아요', '🏆 Add a nickname + PIN to get on the board and get a winner code'); try { const n = localStorage.getItem('hb_nick'); if (n && !$('gName').value) $('gName').value = n; } catch {} if (window.__hbFillPin) window.__hbFillPin(); }
     $('gSaveBox').hidden = !fin || !!window.HB_closed;
     if (fin && window.HB_closed) $('gSaveMsg').textContent = L('🏁 12/25 오전 11시에 기록이 마감됐어요. 현장에서 만나요!', '🏁 The leaderboard closed Dec 25, 11 AM. See you at the party!');
     $('gPhoto').hidden = !fin;
@@ -834,15 +834,18 @@
   async function save() {
     const name = $('gName').value.trim().replace(/\s+/g, ' ').slice(0, 10);
     if (!name) { $('gSaveMsg').textContent = L('닉네임을 입력해 주세요.', 'Enter a nickname first.'); $('gName').focus(); return; }
+    const pin = $('gPin').value.trim();
+    if (!/^\d{4}$/.test(pin)) { $('gSaveMsg').textContent = L('비밀번호 숫자 4자리를 입력해 주세요.', 'Enter a 4-digit PIN.'); $('gPin').focus(); return; }
     if (!finished) return;
     $('gSave').disabled = true; $('gSaveMsg').textContent = L('기록 남기는 중…', 'Saving your run…');
     try { localStorage.setItem('hb_nick', name); } catch {}
     const st = runReq ? await runReq : null;
     if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = L('출발 기록을 확인하지 못했어요. 다시 달려 주세요.', 'We missed your start. Run it again!'); return; }
-    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, master: master(), passed, finished: true };
+    const body = { action: 'save', runId: st.runId, token: myToken(), name, pin, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, master: master(), passed, finished: true };
     const r = await api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.ok) {
       runReq = null;
+      try { const ps = JSON.parse(localStorage.getItem('hb_pins') || '{}'); ps[name] = pin; localStorage.setItem('hb_pins', JSON.stringify(ps)); } catch {}
       $('gSaveMsg').textContent = r.best < r.record ? L(`최고 기록 ${fmt(r.best / 1000)} 유지 중 · 현재 ${r.rank}위`, `Your best is still ${fmt(r.best / 1000)} · you're #${r.rank}`) : L(`${r.rank}위로 기록됐어요! (참가 ${r.players}명)`, `You're #${r.rank}! (${r.players} players)`);
       $('gSaveBox').hidden = true; pendingSave = false; loadRank(name);
       if (r.code) { try { localStorage.setItem('hb_mine_v3', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
@@ -850,7 +853,7 @@
     } else {
       $('gSaveMsg').textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.');
       if (r && r.closed) { window.HB_closed = true; $('gSaveBox').hidden = true; }
-      else { $('gSave').disabled = false; if (r && r.taken) { $('gName').select(); } }
+      else { $('gSave').disabled = false; if (r && (r.pinWrong || r.pinBad)) { $('gPin').select(); } else if (r && r.taken) { $('gName').select(); } }
     }
   }
 
@@ -967,7 +970,7 @@
     $('gLeftR').textContent = leftText();
     if (playsLeft() <= 0) showLock();
     if (!window.__hbTop) loadRank();
-    try { const n = localStorage.getItem('hb_nick'); if (n) $('gName').value = n; } catch {}
+    try { const n = localStorage.getItem('hb_nick'); if (n) $('gName').value = n; } catch {} if (window.__hbFillPin) window.__hbFillPin();
     if (!raf) { clock.getDelta(); frame(); }
   }
   function close() {
@@ -1019,6 +1022,9 @@
     $('gLockClose').addEventListener('click', close);
     $('gSave').addEventListener('click', save);
     $('gName').addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+    $('gPin').addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
+    const fillPin = () => { try { const ps = JSON.parse(localStorage.getItem('hb_pins') || '{}'); const v = ps[$('gName').value.trim()]; if (v) $('gPin').value = v; } catch {} };
+    $('gName').addEventListener('input', fillPin); window.__hbFillPin = fillPin;
     $('gGoYes').addEventListener('click', guard(() => { close(); if (window.HB_openYes) window.HB_openYes(); }));
     $('gGoNo').addEventListener('click', guard(() => { close(); if (window.HB_openNo) window.HB_openNo(); }));
     $('gGoMap').addEventListener('click', guard(() => { close(); if (window.HB_goMap) window.HB_goMap(); }));
