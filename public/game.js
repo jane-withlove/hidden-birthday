@@ -615,7 +615,7 @@
     if (flyLeft > 0) return;
     if (py <= .001) doJump();
     else if (vy < 0 && py < .35) jumpBuf = JUMP_BUF;   // 착지 직전이면 2단 점프 대신 착지 후 바로 점프
-    else if (airJump && djLeft > 0) { airJump = false; djLeft--; jumpBuf = 0; vy = AIR_V; P.body.scale.set(1.15, .82, 1.15); SND('jump'); }   // 🦘 2단 점프: 한 판 3번, 5초마다 1번 충전, 악마 밟으면 +1
+    else if (airJump && djLeft > 0) { airJump = false; djLeft--; jumpBuf = 0; vy = Math.max(vy, 0) * .4 + AIR_V + .5; P.body.scale.set(1.2, .78, 1.2); pop(new T.Vector3(dist, py, .1), 0xffffff); SND('jump'); }   // 올라가는 중에 눌러도 확실히 한 번 더 뜀   // 🦘 2단 점프: 한 판 3번, 5초마다 1번 충전, 악마 밟으면 +1
     else jumpBuf = JUMP_BUF;   // 착지 직전에 누르면 기억했다가 닿자마자 점프
   }
   function doJump() {
@@ -642,7 +642,6 @@
     $('gTime').textContent = fmt(runT);
     const d = $('gDash'), full = angels + charges >= ANGEL_MAX;
     $('gGauge').style.height = (charges > 0 || full ? 100 : passSince / ANGEL_NEED * 100) + '%';
-    document.querySelectorAll('#gDj i').forEach((el, i) => { el.className = i < djLeft ? 'on' : ''; el.style.setProperty('--f', i === djLeft ? (djT / DJ_T * 100).toFixed(0) + '%' : '0%'); });
     document.querySelectorAll('#gPips i').forEach((el, i) => { el.className = i < angels ? 'used' : i < angels + charges ? 'on' : ''; });
     d.classList.toggle('on', charges > 0 && flyLeft <= 0); d.classList.toggle('act', flyLeft > 0 || cheerLeft > 0);
     d.classList.toggle('spent', angels >= ANGEL_MAX);
