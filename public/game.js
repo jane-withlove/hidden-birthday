@@ -394,14 +394,15 @@
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set(3.6, 1.12, 1); return sp;
   }
   function baitMesh() {
-    const txt = L('지름길 →', 'Shortcut →');
-    const tex = canvasTex(256, 128, (c) => {
-      const gr = c.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, '#7a1cff'); gr.addColorStop(1, '#ff3fb4');
-      c.fillStyle = gr; c.beginPath(); c.roundRect ? c.roundRect(4, 20, 248, 88, 20) : c.rect(4, 20, 248, 88); c.fill();
-      c.fillStyle = '#fff'; c.font = `bold 46px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 128, 66);
-    }, 'bait_' + (window.HB_lang ? window.HB_lang() : 'ko'));
-    const m = new T.Mesh(new T.PlaneGeometry(1.9, .95), new T.MeshBasicMaterial({ map: tex, transparent: true }));
-    m.rotation.set(-Math.PI / 2 + .5, 0, 0); return m;
+    const txt = L('😈 유혹 함정', '😈 TRAP');
+    const tex = canvasTex(512, 180, (c) => {
+      const gr = c.createLinearGradient(0, 0, 512, 0); gr.addColorStop(0, '#5a10c8'); gr.addColorStop(.5, '#c21fae'); gr.addColorStop(1, '#5a10c8');
+      c.fillStyle = gr; c.fillRect(0, 0, 512, 180);
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 10; c.setLineDash([26, 18]); c.strokeRect(8, 8, 496, 164);
+      c.fillStyle = '#fff'; c.font = `bold 64px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 92);
+    }, 'trap_' + (window.HB_lang ? window.HB_lang() : 'ko'));
+    const m = new T.Mesh(new T.PlaneGeometry(4, 1.4), new T.MeshBasicMaterial({ map: tex, transparent: true }));
+    m.rotation.set(-Math.PI / 2, 0, Math.PI / 2); return m;   // 인도 폭(4m) 전체, 진행 방향 1.4m
   }
 
   let giftProto = null;
@@ -487,7 +488,7 @@
   function addBait(x) {
     const devil = makeDevil(false); devil.position.set(x + .6, 0, -1.3); devil.rotation.y = -.6; devil.scale.setScalar(1.25); scene.add(devil);
     const bub = bubbleSprite(); bub.position.set(x + .6, 2.35, -1.1); scene.add(bub);
-    const bait = baitMesh(); bait.position.set(x, .12, .1); scene.add(bait);
+    const bait = baitMesh(); bait.position.set(x, .17, 0); scene.add(bait);
     baits.push({ x, devil, bub, bait, taken: false });
   }
   function addItem(kind, x, y) { const g = kind === 'boost' ? makeBolt() : makeGift(); g.position.set(x, y, .1); scene.add(g); giftsArr.push({ kind, x, y, mesh: g, taken: false }); }
@@ -511,8 +512,9 @@
     // 서버에 출발 시각 기록 (기록 조작 방지)
     runReq = window.HB_closed ? Promise.resolve(null) : api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }) });
   }
-  function toast(msg, ms) {
+  function toast(msg, ms, big) {
     const el = $('gToast'); if (!el) return;
+    el.classList.toggle('big', !!big);
     el.textContent = msg || ''; el.classList.toggle('on', !!msg); toastT = msg ? (ms || 1400) / 1000 : 0;
   }
   // 😇 천사 부르기: 상황에 따라 자동으로 효과 선택
@@ -538,7 +540,7 @@
       SND('fly'); toast(L('😇 날개 비행! 2초 무적', '😇 Wing lift! 2s invincible'));
     } else {
       autoNext = 'fly'; cheerLeft = CHEER_T;
-      ['trumpet', 'drum', 'trumpet', null].forEach((it, i) => { const a = makeAngel(it); a.scale.setScalar(.7); scene.add(a); helpers.push({ g: a, kind: 'cheer', i, life: CHEER_T }); });
+      ['trumpet', 'drum', 'trumpet', 'drum', 'trumpet', 'drum'].forEach((it, i) => { const a = makeAngel(it); a.scale.setScalar(.85); a.rotation.y = Math.PI; scene.add(a); helpers.push({ g: a, kind: 'cheer', i, life: CHEER_T }); });
       SND('choir'); toast(L('😇 천사 응원단 출동! 가속 + 선물 자석', '😇 Cheer squad! Speed-up + gift magnet'));
     }
     fxClass(); hud();
@@ -679,9 +681,13 @@
         }
       }
       // 유혹 미끼: 땅에서 밟으면 +2초
-      for (const b of baits) if (!b.taken && py < .25 && Math.abs(b.x - dist) < .7) {
-        b.taken = true; tempts++; scene.remove(b.bait); pop(new T.Vector3(b.x, .5, .1), 0xb04dff); SND('tricked');
-        toast(L(`😈 속았다! +${TEMPT_SEC}초`, `😈 Gotcha! +${TEMPT_SEC}s`), 1600);
+      for (const b of baits) {
+        if (b.taken || b.done) continue;
+        if (!b.warned && b.x - dist < speed * 2) { b.warned = true; SND('devil'); toast(L('😈 유혹 함정! 점프로 넘어가세요', '😈 Trap ahead! Jump over it'), 1500); }
+        if (py < .25 && Math.abs(b.x - dist) < .7) {
+          b.taken = true; tempts++; scene.remove(b.bait); pop(new T.Vector3(b.x, .5, .1), 0xb04dff); pop(new T.Vector3(b.x, 1.2, .1), 0xff3fb4); SND('tricked');
+          toast(L(`😈 속았다! +${TEMPT_SEC}초`, `😈 Gotcha! +${TEMPT_SEC}s`), 1800, true);
+        } else if (dist > b.x + .7) { b.done = true; pop(new T.Vector3(b.x, 1, .1), 0xfff1c2); toast(L('😇 유혹 뿌리침!', '😇 Resisted!'), 900); }
       }
       // 응원단: 앞쪽 선물 끌어오기
       if (cheerLeft > 0) for (const g of giftsArr) if (!g.taken && g.kind === 'gift' && g.x - dist > -.5 && g.x - dist < 7) { g.x += (dist - g.x) * Math.min(1, dt * 6); g.y += (py + .9 - g.y) * Math.min(1, dt * 6); g.mesh.position.x = g.x; }
@@ -726,7 +732,7 @@
       h.life -= dt; const g = h.g;
       (g.userData.wings || []).forEach(w => { w.piv.rotation.x = Math.sin(t * 18) * .5 * w.sd; });
       if (h.kind === 'carry') g.position.set(dist - .1, py + 1.55, .1 + .55 * h.sd);
-      else if (h.kind === 'cheer') g.position.set(dist - 1.4 - (h.i % 2) * .9, 1.4 + Math.sin(t * 5 + h.i) * .2 + (h.i > 1 ? .9 : 0), .1 + (h.i - 1.5) * .9);
+      else if (h.kind === 'cheer') { g.position.set(dist + 5 + (h.i % 2) * .7, 1.25 + Math.abs(Math.sin(t * 6 + h.i)) * .25, -1.75 + h.i * .7); g.rotation.z = Math.sin(t * 8 + h.i) * .15; }   // 앞쪽에서 도로 폭 전체를 채우고 주인공을 마주 보며 응원
       else if (h.kind === 'fight') {
         const o = h.target; g.position.y += (1.0 - g.position.y) * Math.min(1, dt * 10); g.position.x = o.x - .7;
         o.mesh.rotation.z = Math.sin(t * 40) * .3; o.mesh.position.y = Math.max(0, o.mesh.position.y + dt * (h.life < .45 ? 6 : 0));
