@@ -4,7 +4,7 @@
   'use strict';
   // ---- 규칙 (api/score.js 와 같아야 함) ----
   const TOTAL = 240, SPEED0 = 7.5, SPEED1 = 11;        // 거리(m)와 시작·끝 기본 속도(m/s)
-  const GRAV = -42, JUMP_V = 12.43, JUMP_BUF = .15;   // 높이는 그대로(약 1.84m), 체공 0.7초 → 0.59초
+  const GRAV = -42, FALL_MUL = 1.7, JUMP_V = 12.43, AIR_V = 10, JUMP_BUF = .15;   // 높이 약 1.84m, 내려올 땐 1.7배 빠르게 (체공 약 0.52초)
   const BOOST_MUL = 1.5, BOOST_T = 2;                   // ⚡ 부스터: 2초 동안 1.5배
   // 😇 천사: 장애물 4개를 넘을 때마다 1번 충전, 한 판 최대 3번
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
@@ -556,11 +556,12 @@
     if (state !== 'run') return;
     if (flyLeft > 0) return;
     if (py <= .001) doJump();
-    else if (airJump) { airJump = false; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); }   // 악마를 밟은 직후 공중 점프 1번
+    else if (vy < 0 && py < .35) jumpBuf = JUMP_BUF;   // 착지 직전이면 2단 점프 대신 착지 후 바로 점프
+    else if (airJump) { airJump = false; jumpBuf = 0; vy = AIR_V; P.body.scale.set(1.15, .82, 1.15); SND('jump'); }   // 2단 점프: 점프마다 1번 + 악마를 밟으면 다시 충전
     else jumpBuf = JUMP_BUF;   // 착지 직전에 누르면 기억했다가 닿자마자 점프
   }
   function doJump() {
-    jumpBuf = 0; airJump = false; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
+    jumpBuf = 0; airJump = true; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
   }
   // ✨ 퍼펙트 점프: 넘을 수 있는 가장 늦은 순간 직전(0.12초 안)에 뛰면, 그 장애물을 넘었을 때 -0.1초
   function markPerfect() {
@@ -573,7 +574,7 @@
     if (!o) return;
     const hh = o.h - .08, disc = JUMP_V * JUMP_V + 2 * GRAV * hh;
     if (disc <= 0) return;
-    const tUp = (JUMP_V - Math.sqrt(disc)) / -GRAV, tDown = (JUMP_V + Math.sqrt(disc)) / -GRAV;
+    const H = JUMP_V * JUMP_V / (2 * -GRAV), tUp = (JUMP_V - Math.sqrt(disc)) / -GRAV, tDown = JUMP_V / -GRAV + Math.sqrt(2 * (H - hh) / (-GRAV * FALL_MUL));
     const tFront = front / speed, tBack = (front + o.w + .44) / speed;
     if (tFront >= tUp && tFront <= tUp + .12 && tBack <= tDown) o.perf = true;
   }
@@ -656,7 +657,7 @@
       speed = (SPEED0 + (SPEED1 - SPEED0) * (dist / TOTAL)) * mul;
       dist += speed * dt;
       if (flyLeft > 0) { py += (1.15 - py) * Math.min(1, dt * 8); vy = 0; }
-      else { vy += GRAV * dt; py += vy * dt; if (py < 0) { if (vy < -6) P.body.scale.set(1.14, .84, 1.14); py = 0; vy = 0; airJump = false; if (jumpBuf > 0) doJump(); } }
+      else { vy += GRAV * (vy < 0 ? FALL_MUL : 1) * dt; py += vy * dt; if (py < 0) { if (vy < -6) P.body.scale.set(1.14, .84, 1.14); py = 0; vy = 0; airJump = false; if (jumpBuf > 0) doJump(); } }
       if (jumpBuf > 0) jumpBuf = Math.max(0, jumpBuf - dt);
       // 돌발 악마: 가까워지면 마주 달려옴
       for (const o of obstacles) if (o.kind === 'drun' && !o.gone) {
