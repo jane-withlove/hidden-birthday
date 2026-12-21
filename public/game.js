@@ -10,7 +10,7 @@
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
   const FLY_T = 2, FLY_MUL = 1.7;        // 날개 비행: 2초 무적 + 1.7배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
-  const PED_N = 10, PED_SEC = .2, MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const DJ_MAX = 3, DJ_T = 5, PED_N = 10, PED_SEC = .2, MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
@@ -48,7 +48,7 @@
   let player, P, shadowBlob, snow;
   let obstacles = [], giftsArr = [], pops = [], peds = [], pyHist = [];   // peds: 길가는 사람 (눌러서 데려오기)
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
-  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, roles = { fly: false, cheer: false, devil: false }, jumpBuf = 0, airJump = false, autoNext = 'fly', trailT = 0, runReq = null;
+  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, roles = { fly: false, cheer: false, devil: false }, jumpBuf = 0, airJump = false, djLeft = 3, djT = 0, autoNext = 'fly', trailT = 0, runReq = null;
   let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
   const master = () => roles.fly && roles.cheer && roles.devil;   // 😇 천사 마스터: 비행·응원단·악마 처치를 한 판에 모두
@@ -561,7 +561,7 @@
   // ---------- 게임 흐름 ----------
   function reset() {
     dist = 0; speed = SPEED0; vy = 0; py = 0; gifts = 0; passed = 0; finished = false; runT = 0; curSec = '';
-    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; roles = { fly: false, cheer: false, devil: false }; jumpBuf = 0; airJump = false; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
+    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; roles = { fly: false, cheer: false, devil: false }; jumpBuf = 0; airJump = false; djLeft = DJ_MAX; djT = 0; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
     player.rotation.x = 0; makeCourse(); hud(); placeCamera(true);
   }
   function start() {
@@ -615,11 +615,11 @@
     if (flyLeft > 0) return;
     if (py <= .001) doJump();
     else if (vy < 0 && py < .35) jumpBuf = JUMP_BUF;   // 착지 직전이면 2단 점프 대신 착지 후 바로 점프
-    else if (airJump) { airJump = false; jumpBuf = 0; vy = AIR_V; P.body.scale.set(1.15, .82, 1.15); SND('jump'); }   // 2단 점프: 악마를 밟았을 때만 1번
+    else if (airJump && djLeft > 0) { airJump = false; djLeft--; jumpBuf = 0; vy = AIR_V; P.body.scale.set(1.15, .82, 1.15); SND('jump'); }   // 🦘 2단 점프: 한 판 3번, 5초마다 1번 충전, 악마 밟으면 +1
     else jumpBuf = JUMP_BUF;   // 착지 직전에 누르면 기억했다가 닿자마자 점프
   }
   function doJump() {
-    jumpBuf = 0; airJump = false; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
+    jumpBuf = 0; airJump = true; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
   }
   // ✨ 퍼펙트 점프: 넘을 수 있는 가장 늦은 순간 직전(0.12초 안)에 뛰면, 그 장애물을 넘었을 때 -0.1초
   function markPerfect() {
@@ -642,6 +642,7 @@
     $('gTime').textContent = fmt(runT);
     const d = $('gDash'), full = angels + charges >= ANGEL_MAX;
     $('gGauge').style.height = (charges > 0 || full ? 100 : passSince / ANGEL_NEED * 100) + '%';
+    document.querySelectorAll('#gDj i').forEach((el, i) => { el.className = i < djLeft ? 'on' : ''; el.style.setProperty('--f', i === djLeft ? (djT / DJ_T * 100).toFixed(0) + '%' : '0%'); });
     document.querySelectorAll('#gPips i').forEach((el, i) => { el.className = i < angels ? 'used' : i < angels + charges ? 'on' : ''; });
     d.classList.toggle('on', charges > 0 && flyLeft <= 0); d.classList.toggle('act', flyLeft > 0 || cheerLeft > 0);
     d.classList.toggle('spent', angels >= ANGEL_MAX);
@@ -710,6 +711,7 @@
       runT += dt;
       const was = flyLeft > 0 || cheerLeft > 0 || boostLeft > 0;
       if (flyLeft > 0) { flyLeft = Math.max(0, flyLeft - dt); if (flyLeft === 0) graceLeft = GRACE_T; }   // 비행이 끝나면 착지 보호 시작
+      if (djLeft < DJ_MAX) { djT += dt; if (djT >= DJ_T) { djT = 0; djLeft++; } } else djT = 0;
       if (graceLeft > 0) { graceLeft = Math.max(0, graceLeft - dt); player.visible = graceLeft === 0 || Math.floor(gt * 14) % 2 === 0; }
       if (cheerLeft > 0) cheerLeft = Math.max(0, cheerLeft - dt);
       if (boostLeft > 0) boostLeft = Math.max(0, boostLeft - dt);
@@ -733,7 +735,7 @@
         if (!o.gone && (flyLeft > 0 || graceLeft > 0) && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
         // 😈 점프 중(발이 땅에서 떨어진 상태)에 악마에 닿으면 무조건 물리침
         if (o.devil && !o.gone && py > .05 && Math.abs(o.x - dist) < o.w / 2 + .3) {
-          o.gone = true; vy = Math.max(vy, 9); airJump = true; P.body.scale.set(1.15, .85, 1.15);
+          o.gone = true; vy = Math.max(vy, 9); airJump = true; djLeft = Math.min(DJ_MAX, djLeft + 1); P.body.scale.set(1.15, .85, 1.15);
           pop(new T.Vector3(o.x, o.h, .1), 0xa85be0); pop(new T.Vector3(o.x, o.h, .1), 0xffe14a);
           helpers.push({ g: new T.Group(), kind: 'squash', life: .35, target: o });
           SND('stomp'); toast(L('😈 밟기 성공!', '😈 Stomped!'), 1000);

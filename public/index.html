@@ -481,6 +481,10 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
 .g-tip em{font-style:normal;font-weight:700;color:var(--gold-hi)}
 .g-tip small{opacity:.75}
 html[lang="en"] .g-rules li>span:last-child{white-space:normal}
+.g-dj{position:absolute;left:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:rgba(20,8,10,.55);border:1px solid rgba(246,222,151,.45);pointer-events:none}
+.g-dj b{font-size:16px;line-height:1}
+.g-dj i{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(246,222,151,.8);background:linear-gradient(to top,rgba(246,222,151,.75) var(--f,0%),transparent var(--f,0%))}
+.g-dj i.on{background:#f6de97}
 .g-pips{position:absolute;right:16px;width:78px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:3;display:flex;justify-content:center;gap:7px;pointer-events:none}
 .g-pips i{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,236,170,.75);background:rgba(0,0,0,.35);transition:all .2s}
 .g-pips i.on{background:#ffe08a;border-color:#ffe08a;box-shadow:0 0 8px rgba(255,224,138,.9)}
@@ -688,6 +692,7 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
     </div>
     <button class="g-dash" id="gDash" type="button" aria-label="천사 부르기"><i id="gGauge"></i><span>😇<small data-i18n="gDashL">천사</small></span></button>
     <span class="g-pips" id="gPips" aria-hidden="true"><i></i><i></i><i></i></span>
+    <div class="g-dj" id="gDj" aria-hidden="true"><b>🦘</b><i class="on"></i><i class="on"></i><i class="on"></i></div>
     <p class="g-toast" id="gToast" aria-live="polite"></p>
     <div class="g-panel" id="gReady">
       <div class="g-card">
