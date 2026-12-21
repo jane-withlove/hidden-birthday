@@ -4,13 +4,13 @@
   'use strict';
   // ---- 규칙 (api/score.js 와 같아야 함) ----
   const TOTAL = 240, SPEED0 = 7.5, SPEED1 = 11;        // 거리(m)와 시작·끝 기본 속도(m/s)
-  const GRAV = -42, FALL_MUL = 1.7, JUMP_V = 12.43, AIR_V = 10, JUMP_BUF = .15;   // 높이 약 1.84m, 내려올 땐 1.7배 빠르게 (체공 약 0.52초)
+  const GRAV = -42, FALL_MUL = 2.5, JUMP_V = 12.43, AIR_V = 10, JUMP_BUF = .15;   // 높이 약 1.84m, 내려올 땐 1.7배 빠르게 (체공 약 0.52초)
   const BOOST_MUL = 1.5, BOOST_T = 2;                   // ⚡ 부스터: 2초 동안 1.5배
   // 😇 천사: 장애물 4개를 넘을 때마다 1번 충전, 한 판 최대 3번
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
   const FLY_T = 2, FLY_MUL = 1.7;        // 날개 비행: 2초 무적 + 1.7배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
-  const MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const PED_N = 10, PED_SEC = .2, MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
@@ -46,13 +46,14 @@
 
   let T = null, renderer, scene, camera, sun, clock, th, theme = 'night';
   let player, P, shadowBlob, snow;
-  let obstacles = [], giftsArr = [], pops = [];
+  let obstacles = [], giftsArr = [], pops = [], peds = [], pyHist = [];   // peds: 길가는 사람 (눌러서 데려오기)
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
   let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, roles = { fly: false, cheer: false, devil: false }, jumpBuf = 0, airJump = false, autoNext = 'fly', trailT = 0, runReq = null;
   let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
   const master = () => roles.fly && roles.cheer && roles.devil;   // 😇 천사 마스터: 비행·응원단·악마 처치를 한 판에 모두
-  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC - (master() ? MASTER_SEC : 0));
+  const joined = () => peds.filter(p => p.joined).length;
+  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC - (master() ? MASTER_SEC : 0) - joined() * PED_SEC);
   // 날아오르는 비둘기: 0 ~ 0.7m 사이를 오르내림
   const flyY = (o, t) => o.fly ? o.fly.amp * (.5 - .5 * Math.cos(o.fly.w * t + o.fly.ph)) : 0;
   const hitAt = (o, x, y, t) => { if (o.gone || Math.abs(o.x - x) >= o.w / 2 + .22) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
@@ -296,6 +297,48 @@
     shadowBlob.rotation.x = -Math.PI / 2; scene.add(shadowBlob);
   }
 
+  // 🙋 길가는 사람: 누르면 합류해서 뒤따라 달림
+  const PED_LOOK = [[0x2f5d8a, 0x1d2b3a], [0x3d7a4f, 0x2a2a2a], [0xe0a030, 0x3a2a1a], [0x7a4fa0, 0x222233], [0xf2efe6, 0x4a3a2a], [0x2a2a2e, 0x5a4636], [0xc9584a, 0x2a2a3a], [0x8fb7d9, 0x3a3a3a], [0x6b4a3a, 0x1f1f24], [0xe58fa8, 0x2c2c34]];
+  function makePed(i) {
+    const [coatC, pantC] = PED_LOOK[i % PED_LOOK.length], g = new T.Group();
+    const coat = M(coatC, { roughness: .7 }), pant = M(pantC, { roughness: .8 }), skin = M(0xffd2b0, { roughness: .6 }), hair = M(i % 3 ? 0x2a1a12 : 0x6a4a2a, { roughness: .8 });
+    const body = new T.Mesh(new T.CylinderGeometry(.27, .32, .78, 14), coat); body.position.y = 1.05; g.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(.24, 16, 12), skin); head.position.y = 1.68; g.add(head);
+    const hr = new T.Mesh(new T.SphereGeometry(.255, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hair); hr.position.y = 1.72; g.add(hr);
+    const leg = () => { const p = new T.Group(); const m = new T.Mesh(new T.CylinderGeometry(.09, .08, .62, 8), pant); m.position.y = -.31; p.add(m); p.position.y = .66; g.add(p); return p; };
+    const lL = leg(), lR = leg(); lL.position.z = .12; lR.position.z = -.12;
+    const hit = new T.Mesh(new T.BoxGeometry(1.4, 2.6, 1.4), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.1; g.add(hit);
+    const tag = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(128, 128, (c) => { c.font = `88px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('👋', 64, 70); }, 'pedTag'), transparent: true, depthWrite: false }));
+    tag.scale.set(.7, .7, 1); tag.position.y = 2.35; g.add(tag);
+    g.traverse(o => { if (o.isMesh && o !== hit) o.castShadow = true; });
+    return { g, lL, lR, hit, tag };
+  }
+  function addPeds(R) {
+    for (let i = 0; i < PED_N; i++) {
+      const x = 28 + i * 20.5 + R() * 6, side = i % 2 ? 1.55 : -1.55, m = makePed(i);
+      m.g.position.set(x, .15, side); m.g.rotation.y = -Math.PI / 2; scene.add(m.g);
+      peds.push({ ...m, x, z: side, joined: false, slot: -1, i });
+    }
+  }
+  // 화면을 누른 곳에 행인이 있으면 합류 (점프 대신)
+  let ray = null, ndc = null;
+  function tryRecruit(e) {
+    if (state !== 'run' || !peds.length) return false;
+    if (!ray) { ray = new T.Raycaster(); ndc = new T.Vector2(); }
+    const rc = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const cand = peds.filter(p => !p.joined && p.x - dist > -1.5 && p.x - dist < 28);
+    const hits = ray.intersectObjects(cand.map(p => p.hit), false);
+    if (!hits.length) return false;
+    const p = cand.find(c => c.hit === hits[0].object);
+    p.joined = true; p.slot = joined() - 1; p.g.remove(p.tag);
+    pop(new T.Vector3(p.x, 2, p.z), 0xfff1c2); SND('gift');
+    toast(L(`🙋 합류! ${joined()}명 · -${(joined() * PED_SEC).toFixed(1)}초`, `🙋 Joined! ${joined()} · −${(joined() * PED_SEC).toFixed(1)}s`), 900);
+    const el = $('gPedBox'); if (el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    return true;
+  }
+
   function buildSnow() {
     const n = 700, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = Math.random() * 60 - 20; pos[i * 3 + 1] = Math.random() * 18; pos[i * 3 + 2] = Math.random() * 22 - 12; }
@@ -454,7 +497,8 @@
     [...obstacles, ...giftsArr].forEach(o => scene.remove(o.mesh));
     baits.forEach(b => { scene.remove(b.devil); scene.remove(b.bub); scene.remove(b.bait); });
     helpers.forEach(h => scene.remove(h.g));
-    pops.forEach(p => scene.remove(p.pts)); obstacles = []; giftsArr = []; pops = []; baits = []; helpers = [];
+    peds.forEach(p => scene.remove(p.g));
+    pops.forEach(p => scene.remove(p.pts)); obstacles = []; giftsArr = []; pops = []; baits = []; helpers = []; peds = []; pyHist = [];
     let x = 15, nG = 0, nB = 0;
     const place = (k, x, sec) => {
       const def = OB[k], m = def.make(); m.position.set(x, 0, .1); if (k === 'pigeon') m.rotation.y = Math.PI;
@@ -485,6 +529,7 @@
       else if (r < .76 && nG < MAX_GIFTS) { addItem('gift', mid, 2.05); nG++; }
       x += gap;
     }
+    addPeds(R);   // 행인은 코스를 다 만든 뒤에 배치 (기존 코스 배치는 그대로)
   }
   function addDevil(k, x) {
     const m = new T.Group();
@@ -592,7 +637,7 @@
   }
   function hud() {
     $('gDist').textContent = Math.floor(dist) + 'm';
-    $('gGifts').textContent = gifts;
+    $('gGifts').textContent = gifts; const pe = $('gPeds'); if (pe) pe.textContent = joined();
     $('gTime').textContent = fmt(runT);
     const d = $('gDash'), full = angels + charges >= ANGEL_MAX;
     $('gGauge').style.height = (charges > 0 || full ? 100 : passSince / ANGEL_NEED * 100) + '%';
@@ -615,7 +660,7 @@
     $('gOverSub').textContent = fin ? L('완주 기록', 'Your time') : L(`separates까지 ${TOTAL - Math.floor(dist)}m 남았어요`, `Only ${TOTAL - Math.floor(dist)}m to go!`);
     $('gFinal').textContent = fin ? fmt(record()) : Math.floor(dist) + 'm';
     $('gBreak').textContent = fin
-      ? L(`주행 ${fmt(runT)}` + (perfects ? ` · 퍼펙트 ${perfects}개 -${(perfects * PERF_SEC).toFixed(1)}초` : '') + (master() ? ' · 😇 천사 마스터 -0.5초' : '') + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (perfects ? ` · ${perfects} perfect −${(perfects * PERF_SEC).toFixed(1)}s` : '') + (master() ? ' · 😇 Angel Master −0.5s' : '') + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
+      ? L(`주행 ${fmt(runT)}` + (perfects ? ` · 퍼펙트 ${perfects}개 -${(perfects * PERF_SEC).toFixed(1)}초` : '') + (joined() ? ` · 🙋 행인 ${joined()}명 -${(joined() * PED_SEC).toFixed(1)}초` : '') + (master() ? ' · 😇 천사 마스터 -0.5초' : '') + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (perfects ? ` · ${perfects} perfect −${(perfects * PERF_SEC).toFixed(1)}s` : '') + (joined() ? ` · 🙋 ${joined()} joined −${(joined() * PED_SEC).toFixed(1)}s` : '') + (master() ? ' · 😇 Angel Master −0.5s' : '') + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
       : L('완주해야 기록이 남아요. 다시 도전!', 'Finish the run to make the board. Go again!');
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
     if (fin && master()) toast(L('😇 천사 마스터! -0.5초', '😇 Angel Master! −0.5s'), 1800, true);
@@ -737,6 +782,23 @@
     P.body.scale.x += (1 - P.body.scale.x) * .18; P.body.scale.y += (1 - P.body.scale.y) * .18; P.body.scale.z += (1 - P.body.scale.z) * .18;
     P.pom.position.y = 2.18 + Math.sin(t * 9) * .02;
     player.rotation.x = state === 'over' && !finished ? Math.min(player.rotation.x + dt * 5, 1.2) : 0;
+    // 🙋 행인: 합류 전엔 천천히 걸어오고, 합류하면 뒤에 한 줄로 서서 내 점프를 따라 함
+    pyHist.push([t, py]); if (pyHist.length > 240) pyHist.shift();
+    const pyAt = (tt) => { for (let k = pyHist.length - 1; k >= 0; k--) if (pyHist[k][0] <= tt) return pyHist[k][1]; return 0; };
+    for (const p of peds) {
+      if (!p.joined) {
+        if (state === 'run' && p.x - dist < 40) p.x -= dt * .9;
+        const w = Math.sin(t * 5 + p.i) * .5; p.lL.rotation.z = w; p.lR.rotation.z = -w;
+        p.g.position.set(p.x, .15, p.z); p.g.rotation.y = -Math.PI / 2;
+        if (p.tag.parent) p.tag.position.y = 2.35 + Math.sin(t * 4 + p.i) * .08;
+      } else {
+        const tx = dist - 1.05 * (p.slot + 1), k = Math.min(1, dt * 7);
+        p.x += (tx - p.x) * k; p.z += (.1 - p.z) * k;
+        const fy = pyAt(t - .1 * (p.slot + 1));
+        p.g.position.set(p.x, .15 + fy, p.z); p.g.rotation.y = Math.PI / 2 - .95;
+        const w = state === 'run' && fy === 0 ? Math.sin(ph + p.slot) * .9 : (fy > 0 ? .6 : 0); p.lL.rotation.z = w; p.lR.rotation.z = -w;
+      }
+    }
     shadowBlob.position.set(dist, .17, .1); const sh = 1 - Math.min(py / 3, .6); shadowBlob.scale.set(sh, sh, sh); shadowBlob.material.opacity = .3 * sh;
     for (const g of giftsArr) if (!g.taken) { g.mesh.rotation.y = g.kind === 'boost' ? Math.sin(t * 3 + g.x) * .6 : t * 2 + g.x; g.mesh.position.y = g.y + Math.sin(t * 3 + g.x) * .08; }
     for (const o of obstacles) if (o.kind === 'pigeon') {
@@ -841,7 +903,7 @@
     try { localStorage.setItem('hb_nick', name); } catch {}
     const st = runReq ? await runReq : null;
     if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = L('출발 기록을 확인하지 못했어요. 다시 달려 주세요.', 'We missed your start. Run it again!'); return; }
-    const body = { action: 'save', runId: st.runId, token: myToken(), name, pin, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, master: master(), passed, finished: true };
+    const body = { action: 'save', runId: st.runId, token: myToken(), name, pin, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, perfects, master: master(), peds: joined(), passed, finished: true };
     const r = await api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.ok) {
       runReq = null;
@@ -1004,7 +1066,7 @@
     if (inited || !$('game')) return; inited = true;
     $('gameOpen').addEventListener('click', open);
     $('gClose').addEventListener('click', guard(close));
-    $('gStage').addEventListener('pointerdown', (e) => { if (e.target.closest('button,input,a,.g-panel')) return; e.preventDefault(); jump(); });
+    $('gStage').addEventListener('pointerdown', (e) => { if (e.target.closest('button,input,a,.g-panel')) return; e.preventDefault(); if (tryRecruit(e)) return; jump(); });
     $('gStart').addEventListener('click', (e) => { e.stopPropagation(); begin(); });
     document.querySelectorAll('.g-theme button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); setTheme(b.dataset.theme); }));
     document.querySelectorAll('.g-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === theme)));
