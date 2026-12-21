@@ -4,7 +4,7 @@
   'use strict';
   // ---- 규칙 (api/score.js 와 같아야 함) ----
   const TOTAL = 240, SPEED0 = 7.5, SPEED1 = 11;        // 거리(m)와 시작·끝 기본 속도(m/s)
-  const GRAV = -30, JUMP_V = 10.5;
+  const GRAV = -42, JUMP_V = 12.43, JUMP_BUF = .15;   // 높이는 그대로(약 1.84m), 체공 0.7초 → 0.59초
   const BOOST_MUL = 1.5, BOOST_T = 2;                   // ⚡ 부스터: 2초 동안 1.5배
   // 😇 천사: 장애물 4개를 넘을 때마다 1번 충전, 한 판 최대 3번
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
@@ -48,7 +48,7 @@
   let player, P, shadowBlob, snow;
   let obstacles = [], giftsArr = [], pops = [];
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
-  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, autoNext = 'fly', trailT = 0, runReq = null;
+  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, perfects = 0, jumpBuf = 0, airJump = false, autoNext = 'fly', trailT = 0, runReq = null;
   let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
   const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC);
@@ -503,7 +503,7 @@
   // ---------- 게임 흐름 ----------
   function reset() {
     dist = 0; speed = SPEED0; vy = 0; py = 0; gifts = 0; passed = 0; finished = false; runT = 0; curSec = '';
-    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
+    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; perfects = 0; jumpBuf = 0; airJump = false; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
     player.rotation.x = 0; makeCourse(); hud(); placeCamera(true);
   }
   function start() {
@@ -553,7 +553,12 @@
     if (state === 'ready') { begin(); }
     if (state !== 'run') return;
     if (flyLeft > 0) return;
-    if (py <= .001) { vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect(); }
+    if (py <= .001) doJump();
+    else if (airJump) { airJump = false; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); }   // 악마를 밟은 직후 공중 점프 1번
+    else jumpBuf = JUMP_BUF;   // 착지 직전에 누르면 기억했다가 닿자마자 점프
+  }
+  function doJump() {
+    jumpBuf = 0; airJump = false; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
   }
   // ✨ 퍼펙트 점프: 넘을 수 있는 가장 늦은 순간 직전(0.12초 안)에 뛰면, 그 장애물을 넘었을 때 -0.1초
   function markPerfect() {
@@ -649,7 +654,8 @@
       speed = (SPEED0 + (SPEED1 - SPEED0) * (dist / TOTAL)) * mul;
       dist += speed * dt;
       if (flyLeft > 0) { py += (1.15 - py) * Math.min(1, dt * 8); vy = 0; }
-      else { vy += GRAV * dt; py += vy * dt; if (py < 0) { if (vy < -6) P.body.scale.set(1.14, .84, 1.14); py = 0; vy = 0; } }
+      else { vy += GRAV * dt; py += vy * dt; if (py < 0) { if (vy < -6) P.body.scale.set(1.14, .84, 1.14); py = 0; vy = 0; airJump = false; if (jumpBuf > 0) doJump(); } }
+      if (jumpBuf > 0) jumpBuf = Math.max(0, jumpBuf - dt);
       // 돌발 악마: 가까워지면 마주 달려옴
       for (const o of obstacles) if (o.kind === 'drun' && !o.gone) {
         if (!o.active && o.x - dist < 22) { o.active = true; SND('devil'); }
@@ -659,7 +665,7 @@
         if (!o.gone && (flyLeft > 0 || graceLeft > 0) && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
         // 😈 점프 중(발이 땅에서 떨어진 상태)에 악마에 닿으면 무조건 물리침
         if (o.devil && !o.gone && py > .05 && Math.abs(o.x - dist) < o.w / 2 + .3) {
-          o.gone = true; vy = Math.max(vy, 7.5); P.body.scale.set(1.15, .85, 1.15);
+          o.gone = true; vy = Math.max(vy, 9); airJump = true; P.body.scale.set(1.15, .85, 1.15);
           pop(new T.Vector3(o.x, o.h, .1), 0xff4040); pop(new T.Vector3(o.x, o.h, .1), 0xffe14a);
           helpers.push({ g: new T.Group(), kind: 'squash', life: .35, target: o });
           SND('stomp'); toast(L('😈 밟기 성공!', '😈 Stomped!'), 1000);
