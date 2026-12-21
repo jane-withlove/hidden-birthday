@@ -32,7 +32,9 @@ module.exports = async (req, res) => {
     redis.incrby('rsvp:people', PARTY.indexOf(party) + 1),   // 5명 이상은 5명으로 계산
     // 게임 잠금 해제를 위해 확정한 응답, 친구 초대 링크로 들어와 확정한 응답은 따로 셈
     body.via === 'game_lock' ? redis.incr('rsvp:lock') : null,
-    /^[a-z0-9]{8}$/.test(String(body.ref || '')) ? redis.incr('rsvp:ref') : null,
+    /^[a-z0-9_]{4,24}$/.test(String(body.ref || '')) ? redis.incr('rsvp:ref') : null,
+    // 어떤 코드(광고·프로필·친구)로 들어와 확정했는지 코드별로 셈
+    /^[a-z0-9_]{4,24}$/.test(String(body.ref || '')) ? redis.hincrby('rsvp:ref_by', String(body.ref), 1) : null,
   ]);
   return res.status(200).json({ ok: true });
 };

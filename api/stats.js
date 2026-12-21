@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
   // 게임 순위 초기화 (관리자 페이지 버튼)
   if (req.method === 'POST' && String(req.query && req.query.action || '') === 'resetAll') {
     await redis.del('game:time', 'game:seq', 'game:owner', 'game:code', 'game:pin',
-      'rsvp:total', 'rsvp:age', 'rsvp:gender', 'rsvp:cross', 'rsvp:party', 'rsvp:people', 'rsvp:lock', 'rsvp:ref',
+      'rsvp:total', 'rsvp:age', 'rsvp:gender', 'rsvp:cross', 'rsvp:party', 'rsvp:people', 'rsvp:lock', 'rsvp:ref', 'rsvp:ref_by',
       'guestbook', 'ref:shares', 'ref:visits', 'ref:shares_by', 'ref:visits_by');
     return res.status(200).json({ ok: true, reset: 'all' });
   }
@@ -48,12 +48,17 @@ module.exports = async (req, res) => {
   }
   const players = await redis.zcard('game:time');
   const [lockRsvp, refRsvp, shares, visits, party, people] = await Promise.all([redis.get('rsvp:lock'), redis.get('rsvp:ref'), redis.get('ref:shares'), redis.get('ref:visits'), redis.hgetall('rsvp:party'), redis.get('rsvp:people')]);
+  // 코드별 유입: 방문(기기) · 참가 확정
+  const [vBy, rBy] = await Promise.all([redis.hgetall('ref:visits_by'), redis.hgetall('rsvp:ref_by')]);
+  const codes = new Set([...Object.keys(vBy || {}), ...Object.keys(rBy || {})]);
+  const byCode = [...codes].map((code) => ({ code, visits: Number((vBy || {})[code] || 0), rsvp: Number((rBy || {})[code] || 0) }))
+    .sort((a, b) => b.rsvp - a.rsvp || b.visits - a.visits);
   return res.status(200).json({
     ok: true,
     rsvp: { total: Number(total || 0), age: age || {}, gender: gender || {}, cross: cross || {} },
     guestbook: { total: guestTotal || 0 },
     game: { top: game, players },
     party: { counts: party || {}, people: Number(people || 0) },
-    invite: { lockRsvp: Number(lockRsvp || 0), refRsvp: Number(refRsvp || 0), shares: Number(shares || 0), visits: Number(visits || 0) },
+    invite: { lockRsvp: Number(lockRsvp || 0), refRsvp: Number(refRsvp || 0), shares: Number(shares || 0), visits: Number(visits || 0), byCode },
   });
 };

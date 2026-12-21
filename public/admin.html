@@ -51,6 +51,9 @@ th{background:#2c0a0a}
       <div class="kpi"><b id="kRefRsvp">0</b><span>초대 유입 참가 확정</span></div>
       <div class="kpi"><b id="kLock">0</b><span>게임 잠금에서 참가 확정</span></div>
     </div>
+    <h2>🔗 유입 코드별 (광고 · 프로필 · 친구 초대)</h2>
+    <table id="codeTb"></table>
+    <p class="note" style="margin-top:4px">광고·프로필 코드(mreelspaid_1, igprofil 등)는 이름 그대로 보이고, 8자리 무작위 코드는 친구 초대 링크예요. 코드별 참가 확정은 이 표를 추가한 12/21 이후 응답부터 집계돼요. 방문은 같은 기기에서 처음 들어온 코드 1개만 세요.</p>
     <p class="note" style="margin-top:6px">'게임 잠금에서 참가 확정'은 추가 플레이를 위해 누른 응답이라 실제 참석 의사가 약할 수 있어요. 광고 성과는 전체에서 이 숫자를 뺀 '직접 확정' 기준으로 보세요.</p>
     <h2>🏆 게임 순위 · 인증코드</h2>
     <p class="note" style="margin-top:0">기록 마감: 12/25(금) 오전 11:00 · 참가 <b id="kPlayers">0</b>명 · 손님 폰에 뜬 닉네임과 인증코드가 이 표와 같으면 본인이에요. 완주 시간이 빠를수록 위, 같은 기록이면 먼저 플레이한 순이에요.</p>
@@ -93,6 +96,11 @@ async function load(){
     bars($('ages'),AGES,d.rsvp.age,t); bars($('genders'),GENDERS,d.rsvp.gender,t);
     const pc=(d.party&&d.party.counts)||{}; bars($('party'),PARTY,pc,PARTY.reduce((n,k)=>n+Number(pc[k]||0),0)); $('kPeople').textContent=(d.party&&d.party.people)||0;
     const iv=d.invite||{}; $('kShare').textContent=iv.shares||0; $('kVisit').textContent=iv.visits||0; $('kRefRsvp').textContent=iv.refRsvp||0; $('kLock').textContent=iv.lockRsvp||0;
+    const ct=$('codeTb'); ct.textContent='';
+    const ch=ct.insertRow(); ['코드','방문 (기기)','참가 확정'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; ch.appendChild(th);});
+    const cl=iv.byCode||[];
+    if(!cl.length){const r=ct.insertRow(); const c=r.insertCell(); c.colSpan=3; c.textContent='아직 유입이 없어요';}
+    cl.forEach(o=>{const r=ct.insertRow(); [o.code,o.visits,o.rsvp].forEach(v=>{r.insertCell().textContent=String(v);});});
     const gt=$('gameTb'); gt.textContent=''; $('kPlayers').textContent=(d.game&&d.game.players)||0;
     const gh=gt.insertRow(); ['순위','닉네임','완주 기록','인증코드'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; gh.appendChild(th);});
     const gl=(d.game&&d.game.top)||[];

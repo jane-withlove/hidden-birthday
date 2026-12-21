@@ -1024,7 +1024,7 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
   // 친구 초대 링크(?ref=코드)로 들어온 경우 한 번만 집계
   try {
     const ref = new URLSearchParams(location.search).get('ref');
-    if (ref && /^[a-z0-9]{8}$/.test(ref) && ref !== store.get('hb_ref') && !store.get('hb_from_v2')) {
+    if (ref && /^[a-z0-9_]{4,24}$/.test(ref) && ref !== store.get('hb_ref') && !store.get('hb_from_v2')) {
       store.set('hb_from_v2', ref);
       api('/api/ref', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'visit', ref }) });
     }

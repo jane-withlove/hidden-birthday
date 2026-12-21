@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   if (await rateLimited(req, 'ref', 20)) return res.status(429).json({ ok: false });
   const b = await readBody(req);
   const ref = String(b.ref || '');
-  if (!/^[a-z0-9]{8}$/.test(ref)) return res.status(400).json({ ok: false });
+  if (!/^[a-z0-9_]{4,24}$/.test(ref)) return res.status(400).json({ ok: false });
   if (b.action === 'share') {
     await Promise.all([redis.incr('ref:shares'), redis.hincrby('ref:shares_by', ref, 1)]);
   } else if (b.action === 'visit') {
