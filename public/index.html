@@ -306,6 +306,9 @@ textarea.field{min-height:86px;resize:vertical}
 .card .free{color:var(--red)}
 .card .btn.yes{background:linear-gradient(180deg,#B9302B,#9E2422);color:#fff;border-color:transparent;box-shadow:0 8px 20px rgba(158,36,34,.28)}
 .card .btn{border-color:var(--gold)}
+.share-box{margin-top:34px;text-align:center}
+.share-box .btn{width:100%}
+.share-sub{margin-top:10px;font-size:13px;color:#8a7a66}
 .card .chip{border-color:rgba(184,146,74,.7);background:#fff}
 .card .chip[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}
 .card .panel{background:rgba(184,146,74,.08);border-color:rgba(184,146,74,.45)}
@@ -606,6 +609,10 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
           <a class="naver" href="https://map.naver.com/p/search/%EC%84%B8%ED%8D%BC%EB%A0%88%EC%9D%B4%EC%B8%A0%20%EC%84%9C%EC%9A%B8%EC%88%B2%EA%B8%B8%2053" target="_blank" rel="noopener" data-i18n="naver">네이버지도</a>
           <button type="button" id="copyAddr" data-i18n="copyAddr">주소 복사</button>
         </div>
+        <div class="share-box">
+          <button type="button" class="btn yes" id="shareInv" data-i18n="shareInv">💌 친구에게 초대장 보내기</button>
+          <p class="share-sub" id="shareMsg" data-i18n="shareSub">같이 오면 더 재밌어요</p>
+        </div>
       </section>
     </div>
   </article>
@@ -636,7 +643,7 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
       <div class="g-card">
         <div class="lang-sw g-lang" role="group" aria-label="Language"><button type="button" data-lang="ko">KO</button><button type="button" data-lang="en">EN</button></div>
         <h2 class="g-h" data-i18n="gH">생일파티 오픈런!</h2>
-        <p class="g-subc" data-i18n="gSub">뚝섬역 1번 출구 → 파티장까지 실제 동선!</p>
+        <p class="g-subc" data-i18n="gSub">뚝섬역 1번 출구 → 파티장까지 실제 동선</p>
         <p class="g-lab" data-i18n="gLab">배경 모드 선택</p>
         <div class="g-theme" role="group" aria-label="배경 모드 선택"><button type="button" data-theme="day" data-i18n="gDay">☀️ 낮</button><button type="button" data-theme="night" data-i18n="gNight">🌙 밤</button></div>
         <div class="g-how" data-i18n="gHow"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>😇</b>천사 3번</div></div>
@@ -889,6 +896,11 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
     g.addEventListener('scroll', () => requestAnimationFrame(upd), { passive: true });
   })();
   window.HB_goMap = () => $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('shareInv').addEventListener('click', async () => {
+    const m = $('shareMsg');
+    if (window.HB_invite) await window.HB_invite(m, 'card');
+    setTimeout(() => { m.textContent = L('같이 오면 더 재밌어요', 'More fun together!'); }, 3500);
+  });
   $('copyAddr').addEventListener('click', async () => {
     const t = '서울 성동구 서울숲길 53 1층 세퍼레이츠';
     try { await navigator.clipboard.writeText(t); $('copyAddr').textContent = L('복사됨 ✓', 'Copied ✓'); }

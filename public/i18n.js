@@ -65,6 +65,8 @@
     gSub: 'The real walk from Ttukseom Exit 1 to the party!',
     gR1: '<span>👆</span><span><b>Tap to jump!</b> <small>(Space on PC)</small></span>',
     gR2: '<span>😇</span><span>Clear 4 obstacles to <b>charge an angel</b> <small>(max 3)</small></span>',
+    shareInv: '💌 Send the invite to a friend',
+    shareSub: 'More fun together!',
     gR3: '<span>🚧</span><span>Hit an obstacle and <b>you’re out</b> — <b>jump on devils</b> to take them down!</span>',
     gLab: 'Pick a vibe',
     gDay: '☀️ Day',

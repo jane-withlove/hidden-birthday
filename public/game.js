@@ -851,10 +851,10 @@
     if (!r || !/^[a-z0-9]{8}$/.test(r)) { const c = 'abcdefghijkmnpqrstuvwxyz23456789', a = new Uint8Array(8); crypto.getRandomValues(a); r = Array.from(a, x => c[x % c.length]).join(''); ls.set('hb_ref', r); }
     return r;
   }
-  async function invite(msgEl) {
+  async function invite(msgEl, kind) {
     const ref = myRef(), url = location.href.split(/[?#]/)[0] + '?ref=' + ref + (window.HB_lang && window.HB_lang() === 'en' ? '&lang=en' : '');
     let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
-    const text = mine && mine.best ? L(`생일파티 오픈런 내 기록 ${fmt(mine.best / 1000)} 깨볼 사람? 🏃 1등은 현장 선물!`, `My Birthday Party Rush time: ${fmt(mine.best / 1000)}. Think you can beat it? 🏃 #1 gets a gift at the party!`) : L('생일파티 오픈런! 뚝섬역 → 파티장 달리기 1등은 현장 선물 🏃', 'Birthday Party Rush! Race from Ttukseom Station to the party. #1 gets a gift 🏃');
+    const text = kind === 'card' ? L('💌 12/25 단 하루, 특별한 생일파티에 초대합니다! 세퍼레이츠 · 무료입장', '💌 One day only, Dec 25 — you’re invited to a special birthday party! separates · free entry') : mine && mine.best ? L(`생일파티 오픈런 내 기록 ${fmt(mine.best / 1000)} 깨볼 사람? 🏃 1등은 현장 선물!`, `My Birthday Party Rush time: ${fmt(mine.best / 1000)}. Think you can beat it? 🏃 #1 gets a gift at the party!`) : L('생일파티 오픈런! 뚝섬역 → 파티장 달리기 1등은 현장 선물 🏃', 'Birthday Party Rush! Race from Ttukseom Station to the party. #1 gets a gift 🏃');
     let ok = false;
     if (navigator.share) {
       try { await navigator.share({ title: 'THE HIDDEN BIRTHDAY', text, url }); ok = true; }
@@ -870,6 +870,7 @@
     const first = !pl().m2; pl().m2 = true; savePl();
     return first;
   }
+  window.HB_invite = invite;
 
   // ---------- 열기 / 닫기 ----------
   function init3D() {
