@@ -49,6 +49,11 @@
       "source": "/ig",
       "destination": "/?ref=igprofil&utm_source=instagram&utm_medium=profile&utm_campaign=hidden_birthday",
       "permanent": false
+    },
+    {
+      "source": "/mpaid",
+      "destination": "/?ref=metapaid",
+      "permanent": false
     }
   ]
 }
