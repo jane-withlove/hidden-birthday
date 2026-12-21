@@ -1,12 +1,23 @@
 // 관리자 집계: /admin.html 에서 비밀번호(ADMIN_KEY)로 조회
-const { redis, noDb } = require('./_lib');
+const crypto = require('crypto');
+const { redis, noDb, rateLimited } = require('./_lib');
+// 비밀번호 비교: 길이·내용이 달라도 걸리는 시간이 같도록 (추측 공격 방지)
+const same = (a, b) => { const h = (x) => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!redis) return noDb(res);
   const key = process.env.ADMIN_KEY;
   const given = String(req.headers['x-admin-key'] || '');
-  if (!key || given !== key) return res.status(401).json({ ok: false, error: '비밀번호가 맞지 않습니다.' });
+  // 무작위 대입 공격 방지: IP당 1분 20회, 틀린 비밀번호 15분 동안 10회까지
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  if (await rateLimited(req, 'admin', 20)) return res.status(429).json({ ok: false, error: '잠시 후 다시 시도해 주세요.' });
+  const failKey = 'rl:adminfail:' + ip;
+  if (Number(await redis.get(failKey) || 0) >= 10) return res.status(429).json({ ok: false, error: '비밀번호를 여러 번 틀렸어요. 15분 뒤에 다시 시도해 주세요.' });
+  if (!key || !same(given, key)) {
+    const n = await redis.incr(failKey); if (n === 1) await redis.expire(failKey, 900);
+    return res.status(401).json({ ok: false, error: '비밀번호가 맞지 않습니다.' });
+  }
 
   // 게임 순위 초기화 (관리자 페이지 버튼)
   if (req.method === 'POST' && String(req.query && req.query.action || '') === 'resetGame') {
