@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, master = null, musicBus = null, sfxBus = null, verb = null;
+  let ctx = null, master = null, musicBus = null, sfxBus = null, verb = null, NB = null;   // NB: 미리 만든 잡음 2초 (매번 새로 만들지 않고 재사용)
   let on = true;
   try { on = localStorage.getItem('hb_sound') !== 'off'; } catch {}
   let mystery = null, bday = null, opened = false;
@@ -37,6 +37,7 @@
     const wet = ctx.createGain(); wet.gain.value = .42; verb.connect(wet); wet.connect(master);
     musicBus = ctx.createGain(); musicBus.gain.value = .55; musicBus.connect(master); musicBus.connect(verb);
     sfxBus = ctx.createGain(); sfxBus.gain.value = .8; sfxBus.connect(master); sfxBus.connect(verb);
+    NB = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const nd = NB.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     return true;
   }
   const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);   // MIDI 번호 → 주파수
@@ -52,10 +53,8 @@
       if (m > 2) { og.gain.setValueAtTime(a, t); og.gain.exponentialRampToValueAtTime(.0005, t + L * .35); }
       o.connect(og); og.connect(g); o.start(t); o.stop(t + L + .05);
     });
-    const n = ctx.createBufferSource(), nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * .012), ctx.sampleRate);
-    const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
-    n.buffer = nb; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000;
-    const ng = ctx.createGain(); ng.gain.value = vel * .25; n.connect(hp); hp.connect(ng); ng.connect(dest || musicBus); n.start(t);
+    const n = ctx.createBufferSource(); n.buffer = NB; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(vel * .25, t); ng.gain.linearRampToValueAtTime(0, t + .012); n.connect(hp); hp.connect(ng); ng.connect(dest || musicBus); n.start(t, Math.random() * 1.9, .015);
   }
   // 종소리: 낮고 긴 울림
   function bell(midi, t, vel, dest) {
@@ -74,11 +73,9 @@
     midis.forEach(m => [-6, 6].forEach(c => { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = hz(m); o.detune.value = c; o.connect(g); o.start(t); o.stop(t + dur + .1); }));
   }
   function noise(t, dur, freq, q, vel, type, dest) {
-    const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    n.buffer = b; const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const n = ctx.createBufferSource(); n.buffer = NB; const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
     const g = ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
-    n.connect(f); f.connect(g); g.connect(dest || sfxBus); n.start(t);
+    n.connect(f); f.connect(g); g.connect(dest || sfxBus); n.start(t, Math.random() * (1.95 - Math.min(dur, 1.9)), dur);
   }
 
   // ---------- 1. 신비로운 오르골 (반복) ----------
@@ -180,8 +177,11 @@
   btns.forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); unlock(); setOn(!on); }));
   btns.forEach(btn => btn.addEventListener('pointerdown', (e) => e.stopPropagation()));
 
+  // 아이폰이 소리 장치를 멈추면(공유창·알림·메모리 등) 다음 터치 때 다시 깨움
+  function wake() { if (ctx && on && !document.hidden && ctx.state !== 'running' && ctx.state !== 'closed') { try { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } catch {} } }
   let unlocked = false;
   function unlock() {
+    wake();
     if (unlocked) return; unlocked = true;
     if (!init()) return;
     if (ctx.state === 'suspended') ctx.resume();
@@ -223,7 +223,8 @@
   }
   function bgmStart() {
     gameWantsBgm = true;
-    if (bgm || !on || !init()) return;
+    if (!on || !init()) return; wake();
+    if (bgm) return;
     const bus = ctx.createGain(); bus.gain.setValueAtTime(0, ctx.currentTime); bus.gain.linearRampToValueAtTime(.62, ctx.currentTime + .4); bus.connect(master);
     const st = { bus, slot: 0, next: ctx.currentTime + .08 };
     const sched = () => {
@@ -256,11 +257,10 @@
   const G = {
     step() { const t = ctx.currentTime; noise(t, .04, 380, 1.2, .16, 'lowpass'); sweep('sine', 120, 70, .05, .08, t); },
     jump() { const t = ctx.currentTime; sweep('square', 330, 900, .14, .07, t); sweep('sine', 440, 1200, .14, .12, t); },
-    boost() { const t = ctx.currentTime; const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate * .6, ctx.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b;
+    boost() { const t = ctx.currentTime; const n = ctx.createBufferSource(); n.buffer = NB;
       const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(5000, t + .45);
       const g = ctx.createGain(); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(.45, t + .12); g.gain.exponentialRampToValueAtTime(.001, t + .6);
-      n.connect(f); f.connect(g); g.connect(sfxBus); n.start(t); sweep('sawtooth', 220, 880, .35, .06, t); },
+      n.connect(f); f.connect(g); g.connect(sfxBus); n.start(t, Math.random() * 1.3, .6); sweep('sawtooth', 220, 880, .35, .06, t); },
     gift() { const t = ctx.currentTime; box(88, t, .22, sfxBus, 1.2); box(95, t + .07, .2, sfxBus, 1.4); },
     dash() { const t = ctx.currentTime; sweep('sawtooth', 70, 160, .9, .18, t); noise(t, 1.0, 900, .6, .4, 'lowpass'); noise(t + .05, .7, 3000, .8, .2); },
     ready() { const t = ctx.currentTime; box(91, t, .2, sfxBus, 1); box(96, t + .1, .22, sfxBus, 1.4); },
@@ -333,6 +333,8 @@
     quiet() { stopMystery(.5); stopBirthday(); },   // 게임 열 때
     bgm(v) { if (v) { unlock(); bgmStart(); } else bgmStop(.3); },
     fast(v) { fast = !!v; },
-    sfx(name) { if (on && ctx && G[name]) G[name](); else if (name === 'crash' || name === 'fanfare') bgmStop(); },
+    state() { return ctx ? ctx.state : 'none'; },
+    _suspend() { if (ctx) return ctx.suspend(); },
+    sfx(name) { if (on && ctx && G[name]) { wake(); G[name](); } else if (name === 'crash' || name === 'fanfare') bgmStop(); },
   };
 })();
