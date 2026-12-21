@@ -477,8 +477,8 @@
       } else place(pool[(R() * pool.length) | 0], x, sec);
       // 연속 점프 구간: 작은 장애물 2개가 붙어서 나옴 (교차로부터, 뒤로 갈수록 자주)
       let pair = false;
-      if (x > 72 && R() < .18 + prog * .3) { x += 2.5; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
-      const gap = 11.5 - prog * 3.8 + R() * 3 + (pair ? 2.5 : 0);   // 11.5~14.5m → 7.7~10.7m 로 점점 좁아짐 (연속 구간 뒤엔 숨 돌릴 틈)
+      if (x > 50 && obstacles[obstacles.length - 1].w <= .8 && !obstacles[obstacles.length - 1].devil && R() < .22 + prog * .35) { x += 1.8; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
+      const gap = 8.8 - prog * 2.0 + R() * 2.2 + (pair ? 2.5 : 0);   // 8.8~11m → 6.8~9m 로 점점 좁아짐 (연속 구간 뒤엔 숨 돌릴 틈)
       // 장애물 사이: ⚡부스터(바닥) 또는 🎁선물(공중) 중 하나
       const r = R(), mid = x + gap * .5;
       if (r < .38 && nB < MAX_BOOSTS) { addItem('boost', mid, .62); nB++; }
@@ -569,11 +569,11 @@
     if (flyLeft > 0) return;
     if (py <= .001) doJump();
     else if (vy < 0 && py < .35) jumpBuf = JUMP_BUF;   // 착지 직전이면 2단 점프 대신 착지 후 바로 점프
-    else if (airJump) { airJump = false; jumpBuf = 0; vy = AIR_V; P.body.scale.set(1.15, .82, 1.15); SND('jump'); }   // 2단 점프: 점프마다 1번 + 악마를 밟으면 다시 충전
+    else if (airJump) { airJump = false; jumpBuf = 0; vy = AIR_V; P.body.scale.set(1.15, .82, 1.15); SND('jump'); }   // 2단 점프: 악마를 밟았을 때만 1번
     else jumpBuf = JUMP_BUF;   // 착지 직전에 누르면 기억했다가 닿자마자 점프
   }
   function doJump() {
-    jumpBuf = 0; airJump = true; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
+    jumpBuf = 0; airJump = false; vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); markPerfect();
   }
   // ✨ 퍼펙트 점프: 넘을 수 있는 가장 늦은 순간 직전(0.12초 안)에 뛰면, 그 장애물을 넘었을 때 -0.1초
   function markPerfect() {
