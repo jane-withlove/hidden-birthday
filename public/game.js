@@ -389,9 +389,19 @@
       c.fillStyle = 'rgba(30,6,24,.88)'; c.strokeStyle = '#ff5ad1'; c.lineWidth = 6;
       c.beginPath(); c.roundRect ? c.roundRect(8, 8, 496, 112, 40) : c.rect(8, 8, 496, 112); c.fill(); c.stroke();
       c.beginPath(); c.moveTo(90, 118); c.lineTo(70, 152); c.lineTo(130, 118); c.fill();
-      c.fillStyle = '#fff'; c.font = `bold ${txt.length > 16 ? 36 : 44}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 64);
+      c.fillStyle = '#fff'; let fs = 44; do { c.font = `bold ${fs}px ${SANS}`; fs -= 2; } while (c.measureText(txt).width > 450 && fs > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 64);
     }, 'bubble_' + (window.HB_lang ? window.HB_lang() : 'ko'));
     const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set(3.6, 1.12, 1); return sp;
+  }
+  // 응원단 말풍선 (흰 바탕 + 금색 테두리)
+  function cheerBubble(txt, key) {
+    const tex = canvasTex(400, 150, (c) => {
+      c.fillStyle = 'rgba(255,250,236,.96)'; c.strokeStyle = '#e8c46e'; c.lineWidth = 7;
+      c.beginPath(); c.roundRect ? c.roundRect(8, 8, 384, 104, 46) : c.rect(8, 8, 384, 104); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(180, 110); c.lineTo(200, 144); c.lineTo(222, 110); c.fill();
+      c.fillStyle = '#9e2422'; let fs = 46; do { c.font = `bold ${fs}px ${SANS}`; fs -= 2; } while (c.measureText(txt).width > 340 && fs > 20); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 200, 62);
+    }, 'cheer_' + key + '_' + (window.HB_lang ? window.HB_lang() : 'ko'));
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set(2.3, .86, 1); sp.position.y = 2.05; return sp;
   }
   function baitMesh() {
     const txt = L('😈 유혹 함정', '😈 TRAP');
@@ -540,7 +550,8 @@
       SND('fly'); toast(L('😇 날개 비행! 2초 무적', '😇 Wing lift! 2s invincible'));
     } else {
       autoNext = 'fly'; cheerLeft = CHEER_T;
-      ['trumpet', 'drum', 'trumpet', 'drum', 'trumpet', 'drum'].forEach((it, i) => { const a = makeAngel(it); a.scale.setScalar(.85); a.rotation.y = Math.PI; scene.add(a); helpers.push({ g: a, kind: 'cheer', i, life: CHEER_T }); });
+      const lines = [L('할 수 있어! 🎺', 'You got this! 🎺'), L('달려라~! 🥁', 'Go go go! 🥁'), L('거의 다 왔어! ✨', 'Almost there! ✨')];
+      ['trumpet', 'drum', 'trumpet', 'drum', 'trumpet', 'drum'].forEach((it, i) => { const a = makeAngel(it); a.scale.setScalar(.85); a.rotation.y = Math.PI; if (i % 2 === 0) { const bb = cheerBubble(lines[i / 2], i / 2); bb.visible = i === 0; a.userData.bubble = bb; a.add(bb); } scene.add(a); helpers.push({ g: a, kind: 'cheer', i, life: CHEER_T }); });
       SND('choir'); toast(L('😇 천사 응원단 출동! 가속 + 선물 자석', '😇 Cheer squad! Speed-up + gift magnet'));
     }
     fxClass(); hud();
@@ -735,7 +746,8 @@
       h.life -= dt; const g = h.g;
       (g.userData.wings || []).forEach(w => { w.piv.rotation.x = Math.sin(t * 18) * .5 * w.sd; });
       if (h.kind === 'carry') g.position.set(dist - .1, py + 1.55, .1 + .55 * h.sd);
-      else if (h.kind === 'cheer') { g.position.set(dist + 5 + (h.i % 2) * .7, 1.25 + Math.abs(Math.sin(t * 6 + h.i)) * .25, -1.75 + h.i * .7); g.rotation.z = Math.sin(t * 8 + h.i) * .15; }   // 앞쪽에서 도로 폭 전체를 채우고 주인공을 마주 보며 응원
+      else if (h.kind === 'cheer') { if (g.userData.bubble) g.userData.bubble.visible = Math.min(2, Math.floor((CHEER_T - h.life) / (CHEER_T / 3))) === h.i / 2;   // 말풍선은 1초씩 번갈아
+        g.position.set(dist + 5 + (h.i % 2) * .7, 1.25 + Math.abs(Math.sin(t * 6 + h.i)) * .25, -1.75 + h.i * .7); g.rotation.z = Math.sin(t * 8 + h.i) * .15; }   // 앞쪽에서 도로 폭 전체를 채우고 주인공을 마주 보며 응원
       else if (h.kind === 'fight') {
         const o = h.target; g.position.y += (1.0 - g.position.y) * Math.min(1, dt * 10); g.position.x = o.x - .7;
         o.mesh.rotation.z = Math.sin(t * 40) * .3; o.mesh.position.y = Math.max(0, o.mesh.position.y + dt * (h.life < .45 ? 6 : 0));
