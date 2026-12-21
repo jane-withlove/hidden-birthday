@@ -11,7 +11,7 @@ const DEADLINE = Date.parse('2026-12-25T11:00:00+09:00');
 // 게임 규칙 (public/game.js 와 같아야 함)
 const TOTAL_M = 240, SPEED0 = 7.5, SPEED1 = 11;
 const BOOST_MUL = 1.5, BOOST_T = 2;
-const ANGEL_NEED = 4, ANGEL_MAX = 3, FLY_T = 2, FLY_MUL = 1.5, CHEER_T = 3, CHEER_MUL = 1.3;
+const ANGEL_NEED = 4, ANGEL_MAX = 3, FLY_T = 2, FLY_MUL = 1.7, CHEER_T = 3, CHEER_MUL = 1.3;
 const PERF_MS = 100, TEMPT_MS = 2000, MAX_TEMPT = 10;
 const GIFT_MS = 300, MAX_GIFTS = 12, MAX_BOOSTS = 10, MAX_OBS = 60;
 // 부스터·대시 없이 달릴 때 걸리는 시간(초) — 속도가 7.5 → 11 로 일정하게 오르는 경우

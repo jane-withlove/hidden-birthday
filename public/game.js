@@ -8,7 +8,7 @@
   const BOOST_MUL = 1.5, BOOST_T = 2;                   // ⚡ 부스터: 2초 동안 1.5배
   // 😇 천사: 장애물 4개를 넘을 때마다 1번 충전, 한 판 최대 3번
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
-  const FLY_T = 2, FLY_MUL = 1.5;        // 날개 비행: 2초 무적 + 1.5배
+  const FLY_T = 2, FLY_MUL = 1.7;        // 날개 비행: 2초 무적 + 1.7배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
   const PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
@@ -364,7 +364,7 @@
   }
   function makeDevil(fork) {
     const g = new T.Group();
-    const red = M(0xc8182b, { roughness: .45 }), dark = M(0x2a0a0e), horn = M(0xf1e3c2, { roughness: .4 }), white = M(0xffffff), yel = M(0xffe14a, { emissive: 0xffb000, emissiveIntensity: .8 });
+    const red = M(0x8e44c4, { roughness: .45 }), dark = M(0x2a0a2e), horn = M(0xf1e3c2, { roughness: .4 }), white = M(0xffffff), yel = M(0xffe14a, { emissive: 0xffb000, emissiveIntensity: .8 });
     const body = new T.Mesh(new T.SphereGeometry(.34, 18, 14), red); body.scale.set(1, 1.1, .9); body.position.y = .42; g.add(body);
     const head = new T.Mesh(new T.SphereGeometry(.27, 18, 14), red); head.position.y = .9; g.add(head);
     [-1, 1].forEach(sd => {
@@ -671,7 +671,7 @@
         // 😈 점프 중(발이 땅에서 떨어진 상태)에 악마에 닿으면 무조건 물리침
         if (o.devil && !o.gone && py > .05 && Math.abs(o.x - dist) < o.w / 2 + .3) {
           o.gone = true; vy = Math.max(vy, 9); airJump = true; P.body.scale.set(1.15, .85, 1.15);
-          pop(new T.Vector3(o.x, o.h, .1), 0xff4040); pop(new T.Vector3(o.x, o.h, .1), 0xffe14a);
+          pop(new T.Vector3(o.x, o.h, .1), 0xa85be0); pop(new T.Vector3(o.x, o.h, .1), 0xffe14a);
           helpers.push({ g: new T.Group(), kind: 'squash', life: .35, target: o });
           SND('stomp'); toast(L('😈 밟기 성공!', '😈 Stomped!'), 1000);
           continue;
@@ -693,7 +693,7 @@
         } else if (dist > b.x + .7) { b.done = true; pop(new T.Vector3(b.x, 1, .1), 0xfff1c2); toast(L('😇 유혹 뿌리침!', '😇 Resisted!'), 900); }
       }
       // 응원단: 앞쪽 선물 끌어오기
-      if (cheerLeft > 0) for (const g of giftsArr) if (!g.taken && g.kind === 'gift' && g.x - dist > -.5 && g.x - dist < 7) { g.x += (dist - g.x) * Math.min(1, dt * 6); g.y += (py + .9 - g.y) * Math.min(1, dt * 6); g.mesh.position.x = g.x; }
+      if (cheerLeft > 0) for (const g of giftsArr) if (!g.taken && g.kind === 'gift' && g.x - dist > -.5 && g.x - dist < 12) { g.x += (dist - g.x) * Math.min(1, dt * 6); g.y += (py + .9 - g.y) * Math.min(1, dt * 6); g.mesh.position.x = g.x; }
       for (const g of giftsArr) {
         if (!g.taken && Math.abs(g.x - dist) < .6 && Math.abs(g.y - (py + .9)) < .95) {
           g.taken = true; scene.remove(g.mesh);
@@ -739,7 +739,7 @@
       else if (h.kind === 'fight') {
         const o = h.target; g.position.y += (1.0 - g.position.y) * Math.min(1, dt * 10); g.position.x = o.x - .7;
         o.mesh.rotation.z = Math.sin(t * 40) * .3; o.mesh.position.y = Math.max(0, o.mesh.position.y + dt * (h.life < .45 ? 6 : 0));
-        if (h.life < .45 && o.mesh.visible) { pop(new T.Vector3(o.x, .8, .1), 0xfff1c2); pop(new T.Vector3(o.x, .8, .1), 0xff4040); o.mesh.visible = false; }
+        if (h.life < .45 && o.mesh.visible) { pop(new T.Vector3(o.x, .8, .1), 0xfff1c2); pop(new T.Vector3(o.x, .8, .1), 0xa85be0); o.mesh.visible = false; }
       } else if (h.kind === 'squash') {
         const m = h.target.mesh; m.scale.y = Math.max(.15, h.life / .35); m.scale.x = m.scale.z = 1 + (1 - h.life / .35) * .4;
       } else if (h.kind === 'push') {
