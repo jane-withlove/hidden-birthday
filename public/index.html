@@ -404,6 +404,23 @@ html[lang="en"] .card .map-links a,html[lang="en"] .card .map-links button{font-
 html[lang="en"] .card .guide figcaption.one{white-space:normal}
 html[lang="en"] .card .title .t-lg{letter-spacing:-.02em}
 html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
+
+/* 게임 카드 TOP 3 */
+.card .gc-track{height:94px}
+.card .gc-fi{top:6px;font-size:12.5px;padding:2px 8px}
+.gc-rank{display:flex;flex-direction:column;gap:2px;margin:2px 2px 12px}
+.gc-row{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:6px;padding:7px 8px;border-bottom:1px solid rgba(184,146,74,.25);text-align:left}
+.gc-row:last-child{border-bottom:0}
+.gc-row .md{font-size:17px;line-height:1}
+.gc-row .nm{min-width:0;font-size:14.5px;font-weight:600;color:var(--brown,#3A2A1E);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc-row .tm{font-family:'Cormorant Garamond','Times New Roman',serif;font-size:18px;font-weight:600;color:#B8924A;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.gc-row.r1{background:linear-gradient(90deg,rgba(232,196,110,.22),rgba(232,196,110,0));border-radius:8px}
+.gc-row.r1 .nm{font-weight:700}.gc-row.r1 .tm{color:#9E2422;font-size:19px}
+.gc-row.empty .nm{color:rgba(110,90,72,.6);font-weight:500}
+.gc-row.empty .tm{font-family:inherit;font-size:12.5px;font-weight:600;color:var(--red)}
+.gc-closed{display:block;margin:-4px 0 10px;font-size:12.5px;font-weight:600;color:var(--red);text-align:center}
+.gc-closed[hidden]{display:none}
+.card .gc-play.wide{display:block;width:100%;padding:13px 0;text-align:center}
 </style>
 </head>
 <body>
@@ -479,7 +496,9 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
           <span class="ribbon" data-i18n="ribbon">달리기 게임</span>
           <span class="gc-title" data-i18n="gcTitle">1등하고 선물 받자!</span>
           <span class="gc-track" aria-hidden="true"><span class="gc-fi"><i>Road to</i> <b>separates</b> 🏁</span><span class="gc-runner"></span></span>
-          <span class="gc-foot"><span class="gc-top" id="gcTop">첫 1등에 도전하세요!</span><span class="gc-play">▶ PLAY</span></span>
+          <span class="gc-rank" id="gcRank" aria-label="TOP 3"><span class="gc-row r1"><span class="md">🥇</span><span class="nm">—</span><span class="tm"></span></span><span class="gc-row r2"><span class="md">🥈</span><span class="nm">—</span><span class="tm"></span></span><span class="gc-row r3"><span class="md">🥉</span><span class="nm">—</span><span class="tm"></span></span></span>
+          <span class="gc-closed" id="gcClosed" hidden></span>
+          <span class="gc-play wide">▶ PLAY</span>
         </button>
         <p class="game-note" data-i18n="gameNote"><b>*현장 인증 시(+오프라인 참여 필수)만 선물 증정</b><span>· 기록 마감 ~12/25 11시</span></p>
         <p class="gc-mine" id="gcMine" hidden></p>
@@ -800,11 +819,17 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
   function fmtMs(ms){ ms = Math.max(0, Math.round(Number(ms) || 0)); return `${String(Math.floor(ms / 60000)).padStart(2,'0')}:${String(Math.floor(ms / 1000) % 60).padStart(2,'0')}.${String(ms % 1000).padStart(3,'0')}`; }
   async function loadTop(){
     const r = await api('/api/score');
-    const el = $('gcTop'); if (!el || !r || !r.ok) return;
-    const t = r.top && r.top[0];
+    const rows = document.querySelectorAll('#gcRank .gc-row'); if (!rows.length || !r || !r.ok) return;
     window.HB_closed = !!r.closed;
-    if (r.closed) el.textContent = t ? L(`🏁 기록 마감 · 최종 1위 ${t.name}`, `🏁 Closed · Winner: ${t.name}`) : L('🏁 기록이 마감됐어요', '🏁 Leaderboard closed');
-    else el.textContent = t ? L(`👑 현재 1위 ${t.name} · ${fmtMs(t.ms)}`, `👑 Leader: ${t.name} · ${fmtMs(t.ms)}`) : L('첫 1등에 도전하세요!', 'Grab the #1 spot!');
+    // TOP 3: 빈 자리는 도전 문구
+    rows.forEach((row, i) => {
+      const t = r.top && r.top[i];
+      row.classList.toggle('empty', !t);
+      row.querySelector('.nm').textContent = t ? t.name : (r.closed ? '—' : L('비어 있어요', 'Open spot'));
+      row.querySelector('.tm').textContent = t ? fmtMs(t.ms) : (r.closed ? '' : L('도전해 보세요!', 'Take it!'));
+    });
+    const cl = $('gcClosed');
+    if (cl) { cl.hidden = !r.closed; cl.textContent = L('🏁 기록 마감 · 최종 순위', '🏁 Leaderboard closed · final standings'); }
     let mine = window.__hbMine || null;
     try { mine = mine || JSON.parse(localStorage.getItem('hb_mine') || 'null'); } catch {}
     const box = $('gcMine');
