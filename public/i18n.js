@@ -85,7 +85,7 @@
     gGoNo: '💌 Guestbook',
     gGoMap: 'Directions',
     gInvite: '👥 Challenge a friend to beat my time',
-    gRankH: '🏆 TOP 10 <small>· Ties go to whoever got there first</small>',
+    gRankH: '🏆 TOP 10 <small>· Ties go to whoever played first</small>',
   };
   const PH = { gbCustom: 'Write your own birthday message', gbName: 'Leave it blank to post as “Anonymous”', gName: 'Nickname (max 10)' };
   // 칩·구간 이름 등 짧은 표시 문구 (값은 한국어 그대로 서버에 보냄)
