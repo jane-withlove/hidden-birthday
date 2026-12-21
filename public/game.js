@@ -56,7 +56,7 @@
   const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC - perfects * PERF_SEC - (master() ? MASTER_SEC : 0) - joined() * PED_SEC);
   // 날아오르는 비둘기: 0 ~ 0.7m 사이를 오르내림
   const flyY = (o, t) => o.fly ? o.fly.amp * (.5 - .5 * Math.cos(o.fly.w * t + o.fly.ph)) : 0;
-  const hitAt = (o, x, y, t) => { if (o.gone || Math.abs(o.x - x) >= o.w / 2 + .22) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
+  const hitAt = (o, x, y, t) => { if (o.gone || Math.abs(o.x - x) >= o.w / 2 + .22) return false; if (o.rat && Math.abs(o.rat.z - .1) > .45) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
   let raf = 0, curSec = '';
 
   try { const s = localStorage.getItem('hb_theme'); if (s === 'day' || s === 'night') theme = s; } catch {}
@@ -366,13 +366,16 @@
       const hb = new T.Mesh(new T.CylinderGeometry(.025, .025, .45, 6), tire); hb.rotation.x = Math.PI / 2; hb.position.set(.6, .82, 0); g.add(hb);
       const basket = new T.Mesh(new T.BoxGeometry(.3, .2, .3), M(0x9a7a4a)); basket.position.set(.78, .7, 0); g.add(basket);
       return g; } },
-    kick: { w: 1.5, h: .55, make() {
-      const g = new T.Group();
-      const deck = new T.Mesh(new T.BoxGeometry(1.3, .08, .3), M(0x1e8f8a)); deck.position.y = .18;
-      const w1 = new T.Mesh(new T.CylinderGeometry(.1, .1, .08, 14), M(0x222222)); w1.rotation.x = Math.PI / 2; w1.position.set(.55, .1, 0); const w2 = w1.clone(); w2.position.x = -.55;
-      const pole = new T.Mesh(new T.CylinderGeometry(.035, .035, 1.1, 8), M(0xdddddd, { metalness: .6, roughness: .3 })); pole.position.set(.62, .72, 0); pole.rotation.z = -.15;
-      g.add(deck, w1, w2, pole); g.rotation.z = .55; g.position.y = .25;
-      const wrap = new T.Group(); wrap.add(g); return wrap; } },
+    // 🐀 쥐: 도로 쪽에서 왼쪽 건물 쪽으로 빠르게 가로질러 감 (타이밍이 맞으면 그냥 지나가고, 아니면 점프)
+    rat: { w: .8, h: .5, make() {
+      const g = new T.Group(), fur = M(0x8a827a, { roughness: .9 }), pink = M(0xe8a0a0, { roughness: .7 }), eyeM = M(0x111111);
+      const body = new T.Mesh(new T.SphereGeometry(.22, 14, 10), fur); body.scale.set(1.5, .9, 1); body.position.y = .2; g.add(body);
+      const head = new T.Mesh(new T.ConeGeometry(.13, .3, 12), fur); head.rotation.z = -Math.PI / 2; head.position.set(.38, .22, 0); g.add(head);
+      const nose = new T.Mesh(new T.SphereGeometry(.035, 8, 6), pink); nose.position.set(.53, .22, 0); g.add(nose);
+      [-1, 1].forEach(sd => { const ear = new T.Mesh(new T.CircleGeometry(.07, 12), pink); ear.position.set(.3, .34, .08 * sd); ear.rotation.y = Math.PI / 2; g.add(ear);
+        const eye = new T.Mesh(new T.SphereGeometry(.025, 6, 5), eyeM); eye.position.set(.43, .27, .06 * sd); g.add(eye); });
+      const tail = new T.Mesh(new T.TorusGeometry(.25, .018, 6, 16, Math.PI * 1.1), pink); tail.position.set(-.45, .2, 0); tail.rotation.z = Math.PI * .55; g.add(tail);
+      g.scale.setScalar(1.3); const wrap = new T.Group(); wrap.add(g); wrap.userData.inner = g; return wrap; } },
     cone: { w: .7, h: .95, make() {
       const g = new T.Group();
       const base = new T.Mesh(new T.BoxGeometry(.7, .08, .7), M(0xff6a1a)); base.position.y = .04;
@@ -388,7 +391,7 @@
       const tail = new T.Mesh(new T.BoxGeometry(.3, .05, .2), dg); tail.position.set(-.42, .36, 0); tail.rotation.z = .3;
       g.add(b, h, neck, beak, tail); g.userData.head = h; return g; } },
   };
-  const POOL = { '고가 아래 직진': ['bollard', 'bollard', 'cone', 'kick'], '교차로': ['bike', 'pigeon', 'bollard', 'cone'], '횡단보도 건너기': ['pigeon', 'pigeon', 'cone'], '가로수길': ['kick', 'bike', 'pigeon', 'cone', 'bollard'] };
+  const POOL = { '고가 아래 직진': ['bollard', 'bollard', 'cone', 'rat'], '교차로': ['bike', 'pigeon', 'bollard', 'cone'], '횡단보도 건너기': ['pigeon', 'pigeon', 'cone'], '가로수길': ['rat', 'bike', 'pigeon', 'cone', 'bollard'] };
 
   // ---------- 천사 / 악마 ----------
   function makeAngel(item) {
@@ -506,6 +509,7 @@
       m.traverse(o => { if (o.isMesh) o.castShadow = true; });
       scene.add(m);
       const o = { x, w: def.w, h: def.h, mesh: m, kind: k, fly: null };
+      if (k === 'rat') { o.rat = { z: 2.7, go: false }; m.position.z = 2.7; m.rotation.y = Math.PI / 2; }   // 도로 쪽(오른쪽)에서 출발
       if (k === 'pigeon' && sec !== '고가 아래 직진' && R() < .55) o.fly = { amp: .45 + R() * .25, w: 2.4 + R() * 1.2, ph: R() * 6.28 };
       obstacles.push(o);
     };
@@ -530,6 +534,14 @@
       else if (r < .76 && nG < MAX_GIFTS) { addItem('gift', mid, 2.05); nG++; }
       x += gap;
     }
+    // 🐀 쥐 3마리: 정해진 자리 근처의 혼자 있는 장애물을 쥐로 바꿈 (코스 배치는 그대로)
+    [62, 138, 206].forEach(at => {
+      const ok = (o, i) => !o.devil && !o.fly && !o.rat && OB[o.kind].w <= .8 && (!obstacles[i - 1] || o.x - obstacles[i - 1].x > 4) && (!obstacles[i + 1] || obstacles[i + 1].x - o.x > 4);
+      let best = null; obstacles.forEach((o, i) => { if (ok(o, i) && (!best || Math.abs(o.x - at) < Math.abs(best.x - at))) best = o; });
+      if (!best) return;
+      scene.remove(best.mesh); const m = OB.rat.make(); m.traverse(q => { if (q.isMesh) q.castShadow = true; }); m.position.set(best.x, 0, 2.7); m.rotation.y = Math.PI / 2; scene.add(m);
+      Object.assign(best, { kind: 'rat', w: OB.rat.w, h: OB.rat.h, mesh: m, rat: { z: 2.7, go: false } });
+    });
     addPeds(R);   // 행인은 코스를 다 만든 뒤에 배치 (기존 코스 배치는 그대로)
   }
   function addDevil(k, x) {
@@ -625,7 +637,7 @@
   function markPerfect() {
     let o = null, front = 1e9;
     for (const c of obstacles) {
-      if (c.devil || c.gone || c.passed || c.fly) continue;
+      if (c.devil || c.gone || c.passed || c.fly || c.rat) continue;
       const f = c.x - c.w / 2 - .22 - dist;
       if (f >= 0 && f < front) { front = f; o = c; }
     }
@@ -805,6 +817,14 @@
     }
     shadowBlob.position.set(dist, .17, .1); const sh = 1 - Math.min(py / 3, .6); shadowBlob.scale.set(sh, sh, sh); shadowBlob.material.opacity = .3 * sh;
     for (const g of giftsArr) if (!g.taken) { g.mesh.rotation.y = g.kind === 'boost' ? Math.sin(t * 3 + g.x) * .6 : t * 2 + g.x; g.mesh.position.y = g.y + Math.sin(t * 3 + g.x) * .08; }
+    for (const o of obstacles) {
+        if (o.rat && !o.gone) {   // 주인공이 9m 앞까지 오면 건물 쪽으로 달려감
+          if (state === 'run' && o.x - dist < 9) o.rat.go = true;
+          if (o.rat.go && state === 'run') o.rat.z -= dt * 4;
+          o.mesh.position.z = o.rat.z; const inn = o.mesh.userData.inner; if (inn) inn.position.y = o.rat.go ? Math.abs(Math.sin(t * 28)) * .06 : 0;
+          if (o.rat.z < -2.5) { o.gone = true; o.mesh.visible = false; }
+        }
+    }
     for (const o of obstacles) if (o.kind === 'pigeon') {
       const h = o.mesh.userData.head; if (h) h.position.x = .36 + Math.max(0, Math.sin(t * 6 + o.x)) * .08;
       if (o.fly) { o.mesh.position.y = flyY(o, gt); o.mesh.rotation.z = Math.sin(t * 14 + o.x) * .12; }
