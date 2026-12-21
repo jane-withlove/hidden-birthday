@@ -8,6 +8,12 @@ module.exports = async (req, res) => {
   const given = String(req.headers['x-admin-key'] || '');
   if (!key || given !== key) return res.status(401).json({ ok: false, error: '비밀번호가 맞지 않습니다.' });
 
+  // 게임 순위 초기화 (관리자 페이지 버튼)
+  if (req.method === 'POST' && String(req.query && req.query.action || '') === 'resetGame') {
+    await redis.del('game:time', 'game:seq', 'game:owner', 'game:code');
+    return res.status(200).json({ ok: true, reset: true });
+  }
+
   const [total, age, gender, cross, guestTotal] = await Promise.all([
     redis.get('rsvp:total'),
     redis.hgetall('rsvp:age'),

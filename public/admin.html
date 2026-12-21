@@ -61,6 +61,8 @@ th{background:#2c0a0a}
     <h2>연령대 × 성별</h2><table id="cross"></table>
     <p class="note">같은 기기에서는 한 번만 응답하도록 막아 두었지만, 기기를 바꾸거나 브라우저 기록을 지우면 다시 응답할 수 있어 대략적인 숫자로 봐 주세요.</p>
     <button id="refresh" style="margin-top:16px">새로고침</button>
+    <button id="resetGame" style="margin-top:10px;background:transparent;color:#ff9a9a;border:1px solid #ff9a9a">게임 순위 초기화</button>
+    <p class="note" style="margin-top:6px">게임 규칙이 바뀌었을 때 순위·인증코드·닉네임 잠금을 모두 지웁니다. 되돌릴 수 없어요.</p>
   </div>
 </div>
 <script>
@@ -101,6 +103,12 @@ async function load(){
   }catch(e){ $('err').textContent='서버에 연결하지 못했어요. 버셀 배포 주소에서 열어 주세요.'; }
 }
 $('go').onclick=load; $('refresh').onclick=load;
+$('resetGame').onclick=async()=>{
+  if(!confirm('게임 순위·인증코드·닉네임 잠금을 모두 지울까요? 되돌릴 수 없어요.')) return;
+  let key=''; try{key=sessionStorage.getItem('hb_admin')||'';}catch{} key=key||$('key').value.trim();
+  const res=await fetch('/api/stats?action=resetGame',{method:'POST',headers:{'x-admin-key':key}}); const d=await res.json().catch(()=>({}));
+  alert(d.ok?'게임 순위를 초기화했어요.':'초기화하지 못했어요: '+(d.error||res.status)); load();
+};
 $('key').addEventListener('keydown',e=>{if(e.key==='Enter')load();});
 try{const k=sessionStorage.getItem('hb_admin'); if(k){$('key').value=k; load();}}catch{}
 </script>

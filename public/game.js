@@ -6,7 +6,12 @@
   const TOTAL = 240, SPEED0 = 7.5, SPEED1 = 11;        // 거리(m)와 시작·끝 기본 속도(m/s)
   const GRAV = -30, JUMP_V = 10.5;
   const BOOST_MUL = 1.5, BOOST_T = 2;                   // ⚡ 부스터: 2초 동안 1.5배
-  const DASH_MUL = 1.8, DASH_T = 1.5, DASH_NEED = 4;    // 🔥 대시: 장애물 4개 넘으면 충전, 1.5초 동안 1.8배
+  // 😇 천사: 장애물 4개를 넘을 때마다 1번 충전, 한 판 최대 3번
+  const ANGEL_NEED = 4, ANGEL_MAX = 3;
+  const FLY_T = 2, FLY_MUL = 1.5;        // 날개 비행: 2초 무적 + 1.5배
+  const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
+  const TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
   // 실제 경로 구간 (게임 속 m)
@@ -43,12 +48,13 @@
   let player, P, shadowBlob, snow;
   let obstacles = [], giftsArr = [], pops = [];
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
-  let lastStep = true, gt = 0, boosts = 0, dashes = 0, gauge = 0, boostLeft = 0, dashLeft = 0, trailT = 0, runReq = null;
+  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, cheerLeft = 0, tempts = 0, autoNext = 'fly', trailT = 0, runReq = null;
+  let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
-  const record = () => Math.max(0, runT - gifts * GIFT_SEC);
+  const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC);
   // 날아오르는 비둘기: 0 ~ 0.7m 사이를 오르내림
   const flyY = (o, t) => o.fly ? o.fly.amp * (.5 - .5 * Math.cos(o.fly.w * t + o.fly.ph)) : 0;
-  const hitAt = (o, x, y, t) => { if (Math.abs(o.x - x) >= o.w / 2 + .22) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
+  const hitAt = (o, x, y, t) => { if (o.gone || Math.abs(o.x - x) >= o.w / 2 + .22) return false; const y0 = flyY(o, t); return y < y0 + o.h - .08 && y + 1.8 > y0 + .08; };
   let raf = 0, curSec = '';
 
   try { const s = localStorage.getItem('hb_theme'); if (s === 'day' || s === 'night') theme = s; } catch {}
@@ -106,7 +112,7 @@
     if (!scene) return;
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => m.dispose()); });
     Object.keys(texCache).forEach(k => { texCache[k].dispose(); delete texCache[k]; });
-    obstacles = []; giftsArr = []; pops = [];
+    obstacles = []; giftsArr = []; pops = []; baits = []; helpers = [];
   }
 
   function buildWorld() {
@@ -339,6 +345,65 @@
   };
   const POOL = { '고가 아래 직진': ['bollard', 'bollard', 'cone', 'kick'], '교차로': ['bike', 'pigeon', 'bollard', 'cone'], '횡단보도 건너기': ['pigeon', 'pigeon', 'cone'], '가로수길': ['kick', 'bike', 'pigeon', 'cone', 'bollard'] };
 
+  // ---------- 천사 / 악마 ----------
+  function makeAngel(item) {
+    const g = new T.Group();
+    const robe = M(0xfffaf0, { roughness: .7 }), skin = M(0xffd9bd, { roughness: .6 }), gold = M(0xf6d36a, { emissive: 0xc89a2a, emissiveIntensity: th.lit ? .9 : .4, metalness: .5, roughness: .3 });
+    const body = new T.Mesh(new T.ConeGeometry(.3, .78, 18), robe); body.position.y = .42; g.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(.2, 16, 12), skin); head.position.y = .95; g.add(head);
+    const hair = new T.Mesh(new T.SphereGeometry(.21, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), M(0xf3d58a)); hair.position.y = .97; g.add(hair);
+    const halo = new T.Mesh(new T.TorusGeometry(.17, .028, 8, 24), gold); halo.rotation.x = Math.PI / 2; halo.position.y = 1.24; g.add(halo);
+    const wingM = M(0xffffff, { roughness: .5, emissive: th.lit ? 0x555555 : 0 });
+    const wings = [];
+    [-1, 1].forEach(sd => { const piv = new T.Group(); piv.position.set(-.12, .72, .12 * sd); const w = new T.Mesh(new T.SphereGeometry(.3, 12, 10), wingM); w.scale.set(.25, 1, .55); w.position.set(-.08, .12, .22 * sd); piv.add(w); g.add(piv); wings.push({ piv, sd }); });
+    if (item === 'trumpet') { const tr = new T.Mesh(new T.ConeGeometry(.1, .5, 12, 1, true), gold); tr.rotation.z = -Math.PI / 2; tr.position.set(.42, .9, 0); g.add(tr); }
+    if (item === 'drum') { const dr = new T.Mesh(new T.CylinderGeometry(.2, .2, .22, 16), M(0xc0242a)); dr.rotation.x = Math.PI / 2; dr.position.set(.25, .55, 0); g.add(dr); }
+    g.userData.wings = wings;
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+  function makeDevil(fork) {
+    const g = new T.Group();
+    const red = M(0xc8182b, { roughness: .45 }), dark = M(0x2a0a0e), horn = M(0xf1e3c2, { roughness: .4 }), white = M(0xffffff), yel = M(0xffe14a, { emissive: 0xffb000, emissiveIntensity: .8 });
+    const body = new T.Mesh(new T.SphereGeometry(.34, 18, 14), red); body.scale.set(1, 1.1, .9); body.position.y = .42; g.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(.27, 18, 14), red); head.position.y = .9; g.add(head);
+    [-1, 1].forEach(sd => {
+      const h = new T.Mesh(new T.ConeGeometry(.07, .26, 10), horn); h.position.set(0, 1.16, .14 * sd); h.rotation.x = -.35 * sd; g.add(h);
+      const e = new T.Mesh(new T.SphereGeometry(.06, 8, 6), yel); e.position.set(.22, .95, .1 * sd); g.add(e);
+      const brow = new T.Mesh(new T.BoxGeometry(.03, .03, .12), dark); brow.position.set(.25, 1.03, .09 * sd); brow.rotation.x = .5 * sd; g.add(brow);
+      const leg = new T.Mesh(new T.CylinderGeometry(.07, .06, .2, 8), dark); leg.position.set(0, .1, .14 * sd); g.add(leg);
+    });
+    const grin = new T.Mesh(new T.TorusGeometry(.09, .018, 6, 16, Math.PI), white); grin.rotation.set(0, Math.PI / 2, Math.PI); grin.position.set(.25, .84, 0); g.add(grin);
+    const tail = new T.Mesh(new T.CylinderGeometry(.025, .025, .5, 6), red); tail.position.set(-.38, .35, 0); tail.rotation.z = 1.1; g.add(tail);
+    const tip = new T.Mesh(new T.ConeGeometry(.08, .14, 4), dark); tip.position.set(-.6, .48, 0); tip.rotation.z = 1.1; g.add(tip);
+    if (fork) {
+      const pole = new T.Mesh(new T.CylinderGeometry(.025, .025, 1.1, 6), dark); pole.position.set(.3, .75, -.2); pole.rotation.z = -.5; g.add(pole);
+      [-.07, 0, .07].forEach(z => { const p = new T.Mesh(new T.ConeGeometry(.02, .16, 6), dark); p.position.set(.58, 1.25, -.2 + z); p.rotation.z = -.5; g.add(p); });
+    }
+    g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+  function bubbleSprite() {
+    const txt = L('더 좋은 데 갈래? 😏', 'Wanna go somewhere better? 😏');
+    const tex = canvasTex(512, 160, (c) => {
+      c.fillStyle = 'rgba(30,6,24,.88)'; c.strokeStyle = '#ff5ad1'; c.lineWidth = 6;
+      c.beginPath(); c.roundRect ? c.roundRect(8, 8, 496, 112, 40) : c.rect(8, 8, 496, 112); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(90, 118); c.lineTo(70, 152); c.lineTo(130, 118); c.fill();
+      c.fillStyle = '#fff'; c.font = `bold ${txt.length > 16 ? 36 : 44}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 256, 64);
+    }, 'bubble_' + (window.HB_lang ? window.HB_lang() : 'ko'));
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set(3.6, 1.12, 1); return sp;
+  }
+  function baitMesh() {
+    const txt = L('지름길 →', 'Shortcut →');
+    const tex = canvasTex(256, 128, (c) => {
+      const gr = c.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, '#7a1cff'); gr.addColorStop(1, '#ff3fb4');
+      c.fillStyle = gr; c.beginPath(); c.roundRect ? c.roundRect(4, 20, 248, 88, 20) : c.rect(4, 20, 248, 88); c.fill();
+      c.fillStyle = '#fff'; c.font = `bold 46px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 128, 66);
+    }, 'bait_' + (window.HB_lang ? window.HB_lang() : 'ko'));
+    const m = new T.Mesh(new T.PlaneGeometry(1.9, .95), new T.MeshBasicMaterial({ map: tex, transparent: true }));
+    m.rotation.set(-Math.PI / 2 + .5, 0, 0); return m;
+  }
+
   let giftProto = null;
   function makeGift() {
     if (!giftProto || giftProto.userData.theme !== theme) {
@@ -373,7 +438,9 @@
 
   function makeCourse() {
     [...obstacles, ...giftsArr].forEach(o => scene.remove(o.mesh));
-    pops.forEach(p => scene.remove(p.pts)); obstacles = []; giftsArr = []; pops = [];
+    baits.forEach(b => { scene.remove(b.devil); scene.remove(b.bub); scene.remove(b.bait); });
+    helpers.forEach(h => scene.remove(h.g));
+    pops.forEach(p => scene.remove(p.pts)); obstacles = []; giftsArr = []; pops = []; baits = []; helpers = [];
     let x = 15, nG = 0, nB = 0;
     const place = (k, x, sec) => {
       const def = OB[k], m = def.make(); m.position.set(x, 0, .1); if (k === 'pigeon') m.rotation.y = Math.PI;
@@ -383,10 +450,17 @@
       if (k === 'pigeon' && sec !== '고가 아래 직진' && Math.random() < .55) o.fly = { amp: .45 + Math.random() * .25, w: 2.4 + Math.random() * 1.2, ph: Math.random() * 6.28 };
       obstacles.push(o);
     };
+    // 악마 등장 위치 (판마다 조금씩 다르게)
+    const r0 = () => (Math.random() - .5) * 10;
+    const plan = [{ at: 42 + r0(), k: 'drun' }, { at: 95 + r0(), k: 'tempt' }, { at: 150 + r0(), k: 'dfight' }, { at: 178 + r0(), k: 'drun' }, { at: 205 + r0(), k: 'tempt' }].sort((a, b) => a.at - b.at);
     while (x < TOTAL - 10) {
       const sec = secAt(x).name, prog = x / TOTAL;
       const pool = POOL[sec] || ['cone'];
-      place(pool[(Math.random() * pool.length) | 0], x, sec);
+      if (plan.length && x >= plan[0].at) {
+        const k = plan.shift().k;
+        if (k === 'tempt') addBait(x);
+        else addDevil(k, x);
+      } else place(pool[(Math.random() * pool.length) | 0], x, sec);
       // 연속 점프 구간: 작은 장애물 2개가 붙어서 나옴 (교차로부터, 뒤로 갈수록 자주)
       let pair = false;
       if (x > 72 && Math.random() < .18 + prog * .3) { x += 2.5; place(Math.random() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
@@ -397,6 +471,22 @@
       else if (r < .76 && nG < MAX_GIFTS) { addItem('gift', mid, 2.05); nG++; }
       x += gap;
     }
+  }
+  function addDevil(k, x) {
+    const m = new T.Group();
+    if (k === 'dfight') {
+      const a = makeDevil(false), b = makeDevil(false); a.position.set(-.55, 0, 0); b.position.set(.55, 0, 0); b.rotation.y = Math.PI;
+      const dust = new T.Mesh(new T.SphereGeometry(.7, 12, 10), new T.MeshBasicMaterial({ color: 0xcbb89a, transparent: true, opacity: .35, depthWrite: false })); dust.scale.set(1.6, .6, 1); dust.position.y = .35;
+      m.add(a, b, dust); m.userData.pair = [a, b]; m.userData.dust = dust;
+    } else { const d = makeDevil(true); d.rotation.y = Math.PI; m.add(d); m.userData.d = d; }
+    m.position.set(x, 0, .1); scene.add(m);
+    obstacles.push({ x, w: k === 'dfight' ? 2.2 : .8, h: k === 'dfight' ? 1.05 : 1.15, mesh: m, kind: k, fly: null, devil: true, active: false });
+  }
+  function addBait(x) {
+    const devil = makeDevil(false); devil.position.set(x + .6, 0, -1.3); devil.rotation.y = -.6; devil.scale.setScalar(1.25); scene.add(devil);
+    const bub = bubbleSprite(); bub.position.set(x + .6, 2.35, -1.1); scene.add(bub);
+    const bait = baitMesh(); bait.position.set(x, .12, .1); scene.add(bait);
+    baits.push({ x, devil, bub, bait, taken: false });
   }
   function addItem(kind, x, y) { const g = kind === 'boost' ? makeBolt() : makeGift(); g.position.set(x, y, .1); scene.add(g); giftsArr.push({ kind, x, y, mesh: g, taken: false }); }
 
@@ -411,7 +501,7 @@
   // ---------- 게임 흐름 ----------
   function reset() {
     dist = 0; speed = SPEED0; vy = 0; py = 0; gifts = 0; passed = 0; finished = false; runT = 0; curSec = '';
-    boosts = 0; dashes = 0; gauge = 0; boostLeft = 0; dashLeft = 0; runReq = null; fxClass();
+    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; cheerLeft = 0; tempts = 0; autoNext = 'fly'; runReq = null; fxClass(); toast('');
     player.rotation.x = 0; makeCourse(); hud(); placeCamera(true);
   }
   function start() {
@@ -419,26 +509,59 @@
     // 서버에 출발 시각 기록 (기록 조작 방지)
     runReq = window.HB_closed ? Promise.resolve(null) : api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'start' }) });
   }
-  function dash() {
-    if (state !== 'run' || gauge < DASH_NEED || dashLeft > 0) return;
-    gauge = 0; dashLeft = DASH_T; dashes++; fxClass(); hud(); SND('dash');
+  function toast(msg, ms) {
+    const el = $('gToast'); if (!el) return;
+    el.textContent = msg || ''; el.classList.toggle('on', !!msg); toastT = msg ? (ms || 1400) / 1000 : 0;
+  }
+  // 😇 천사 부르기: 상황에 따라 자동으로 효과 선택
+  function callAngel() {
+    if (state !== 'run' || charges <= 0 || flyLeft > 0) return;
+    charges--; angels++;
+    const target = obstacles.find(o => o.devil && !o.gone && o.x - dist > -.5 && o.x - dist < 14);
+    if (target && target.kind === 'drun') {
+      // 달려오는 악마 → 천사가 대신 싸움
+      target.gone = true;
+      const a = makeAngel(); a.position.set(target.x - .7, 2.6, .1); scene.add(a);
+      helpers.push({ g: a, kind: 'fight', life: .9, target });
+      SND('fight'); toast(L('😇 천사가 대신 싸워요!', '😇 Your angel’s got this!'));
+    } else if (target && target.kind === 'dfight') {
+      // 싸우는 악마들 → 천사가 길 밖으로 밀어냄
+      target.gone = true;
+      const a = makeAngel(); a.position.set(target.x - .4, 2.4, 1.6); scene.add(a);
+      helpers.push({ g: a, kind: 'push', life: 1.2, target });
+      SND('push'); toast(L('😇 천사가 악마들을 밀어내요!', '😇 Angel’s clearing them out!'));
+    } else if (autoNext === 'fly') {
+      autoNext = 'cheer'; flyLeft = FLY_T; vy = 0;
+      [-1, 1].forEach(sd => { const a = makeAngel(); a.scale.setScalar(.8); scene.add(a); helpers.push({ g: a, kind: 'carry', sd, life: FLY_T }); });
+      SND('fly'); toast(L('😇 날개 비행! 2초 무적', '😇 Wing lift! 2s invincible'));
+    } else {
+      autoNext = 'fly'; cheerLeft = CHEER_T;
+      ['trumpet', 'drum', 'trumpet', null].forEach((it, i) => { const a = makeAngel(it); a.scale.setScalar(.7); scene.add(a); helpers.push({ g: a, kind: 'cheer', i, life: CHEER_T }); });
+      SND('choir'); toast(L('😇 천사 응원단 출동! 가속 + 선물 자석', '😇 Cheer squad! Speed-up + gift magnet'));
+    }
+    fxClass(); hud();
   }
   function fxClass() {
     const s = $('gStage'); if (!s) return;
-    s.classList.toggle('fx-dash', dashLeft > 0); s.classList.toggle('fx-boost', dashLeft <= 0 && boostLeft > 0);
-    if (window.HB_SND) window.HB_SND.fast(dashLeft > 0 || boostLeft > 0);
+    const ang = flyLeft > 0 || cheerLeft > 0;
+    s.classList.toggle('fx-angel', ang); s.classList.toggle('fx-boost', !ang && boostLeft > 0);
+    if (window.HB_SND) window.HB_SND.fast(ang || boostLeft > 0);
   }
   function jump() {
     if (state === 'ready') { begin(); }
     if (state !== 'run') return;
+    if (flyLeft > 0) return;
     if (py <= .001) { vy = JUMP_V; P.body.scale.set(1.12, .86, 1.12); SND('jump'); }
   }
   function hud() {
     $('gDist').textContent = Math.floor(dist) + 'm';
     $('gGifts').textContent = gifts;
     $('gTime').textContent = fmt(runT);
-    const d = $('gDash'); $('gGauge').style.height = (Math.min(gauge, DASH_NEED) / DASH_NEED * 100) + '%';
-    d.classList.toggle('on', gauge >= DASH_NEED && dashLeft <= 0); d.classList.toggle('act', dashLeft > 0);
+    const d = $('gDash'), full = angels + charges >= ANGEL_MAX;
+    $('gGauge').style.height = (charges > 0 || full ? 100 : passSince / ANGEL_NEED * 100) + '%';
+    $('gAngelN').textContent = charges;
+    d.classList.toggle('on', charges > 0 && flyLeft <= 0); d.classList.toggle('act', flyLeft > 0 || cheerLeft > 0);
+    d.classList.toggle('spent', angels >= ANGEL_MAX);
     $('gBar').style.width = (dist / TOTAL * 100) + '%';
     $('gRunner').style.left = (dist / TOTAL * 100) + '%';
     const s = secAt(dist).name;
@@ -450,12 +573,12 @@
     SND(fin ? 'fanfare' : 'crash');
     if (fin) dist = TOTAL;
     hud();
-    dashLeft = 0; boostLeft = 0; fxClass();
+    flyLeft = 0; cheerLeft = 0; boostLeft = 0; fxClass(); toast('');
     $('gOverTitle').textContent = fin ? L('🏁 separates 도착!', '🏁 You made it to separates!') : L('앗, 부딪혔어요!', 'Oops, wipeout!');
     $('gOverSub').textContent = fin ? L('완주 기록', 'Your time') : L(`separates까지 ${TOTAL - Math.floor(dist)}m 남았어요`, `Only ${TOTAL - Math.floor(dist)}m to go!`);
     $('gFinal').textContent = fin ? fmt(record()) : Math.floor(dist) + 'm';
     $('gBreak').textContent = fin
-      ? L(`주행 ${fmt(runT)}`, `Run time ${fmt(runT)}`)
+      ? L(`주행 ${fmt(runT)}` + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
       : L('완주해야 기록이 남아요. 다시 도전!', 'Finish the run to make the board. Go again!');
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
     $('gSaveBox').hidden = !fin || !!window.HB_closed;
@@ -469,8 +592,9 @@
   function placeCamera(snap) {
     const tx = player.position.x, portrait = camera.aspect < .9;
     const want = portrait ? new T.Vector3(tx - 5.2, 3.6, 6.2) : new T.Vector3(tx - 2.5, 3.8, 10);
+    want.y += py * .55;
     if (snap) camera.position.copy(want); else camera.position.lerp(want, .1);
-    camera.lookAt(tx + (portrait ? 6 : 5), portrait ? 1.1 : 1.4, portrait ? -.6 : 0);
+    camera.lookAt(tx + (portrait ? 6 : 5), (portrait ? 1.1 : 1.4) + py * .45, portrait ? -.6 : 0);
     sun.position.set(tx - 8, 16, 12); sun.target.position.set(tx + 2, 0, 0);
   }
 
@@ -480,18 +604,36 @@
     gt += dt;   // 게임 시계 (프레임이 끊겨도 장애물 움직임과 판정이 어긋나지 않게)
     if (state === 'run') {
       runT += dt;
-      const was = dashLeft > 0 || boostLeft > 0;
-      if (dashLeft > 0) dashLeft = Math.max(0, dashLeft - dt);
+      const was = flyLeft > 0 || cheerLeft > 0 || boostLeft > 0;
+      if (flyLeft > 0) flyLeft = Math.max(0, flyLeft - dt);
+      if (cheerLeft > 0) cheerLeft = Math.max(0, cheerLeft - dt);
       if (boostLeft > 0) boostLeft = Math.max(0, boostLeft - dt);
-      if (was && !(dashLeft > 0 || boostLeft > 0)) fxClass();
-      const mul = dashLeft > 0 ? DASH_MUL : boostLeft > 0 ? BOOST_MUL : 1;   // 겹치면 큰 쪽만 적용
+      if (was && !(flyLeft > 0 || cheerLeft > 0 || boostLeft > 0)) fxClass();
+      const mul = Math.max(flyLeft > 0 ? FLY_MUL : 1, cheerLeft > 0 ? CHEER_MUL : 1, boostLeft > 0 ? BOOST_MUL : 1);   // 겹치면 큰 쪽만 적용
       speed = (SPEED0 + (SPEED1 - SPEED0) * (dist / TOTAL)) * mul;
       dist += speed * dt;
-      vy += GRAV * dt; py += vy * dt; if (py < 0) { if (vy < -6) P.body.scale.set(1.14, .84, 1.14); py = 0; vy = 0; }
-      for (const o of obstacles) {
-        if (hitAt(o, dist, py, gt)) { endGame(false); pop(new T.Vector3(dist, .8, .1), 0xffffff); break; }
-        if (!o.passed && dist > o.x + o.w / 2 + .22) { o.passed = true; passed++; if (gauge < DASH_NEED) { gauge++; if (gauge === DASH_NEED && dashLeft <= 0) SND('ready'); } }
+      if (flyLeft > 0) { py += (1.15 - py) * Math.min(1, dt * 8); vy = 0; }
+      else { vy += GRAV * dt; py += vy * dt; if (py < 0) { if (vy < -6) P.body.scale.set(1.14, .84, 1.14); py = 0; vy = 0; } }
+      // 돌발 악마: 가까워지면 마주 달려옴
+      for (const o of obstacles) if (o.kind === 'drun' && !o.gone) {
+        if (!o.active && o.x - dist < 22) { o.active = true; SND('devil'); }
+        if (o.active && o.x > dist - 6) { o.x -= DEVIL_V * dt; o.mesh.position.x = o.x; }
       }
+      for (const o of obstacles) {
+        if (!o.gone && flyLeft > 0 && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
+        if (hitAt(o, dist, py, gt)) { endGame(false); pop(new T.Vector3(dist, .8, .1), 0xffffff); break; }
+        if (!o.passed && dist > o.x + o.w / 2 + .22) {
+          o.passed = true; passed++;
+          if (angels + charges < ANGEL_MAX && ++passSince >= ANGEL_NEED) { passSince = 0; charges++; SND('ready'); toast(L('😇 천사 충전!', '😇 Angel ready!'), 900); }
+        }
+      }
+      // 유혹 미끼: 땅에서 밟으면 +2초
+      for (const b of baits) if (!b.taken && py < .25 && Math.abs(b.x - dist) < .7) {
+        b.taken = true; tempts++; scene.remove(b.bait); pop(new T.Vector3(b.x, .5, .1), 0xb04dff); SND('tricked');
+        toast(L(`😈 속았다! +${TEMPT_SEC}초`, `😈 Gotcha! +${TEMPT_SEC}s`), 1600);
+      }
+      // 응원단: 앞쪽 선물 끌어오기
+      if (cheerLeft > 0) for (const g of giftsArr) if (!g.taken && g.kind === 'gift' && g.x - dist > -.5 && g.x - dist < 7) { g.x += (dist - g.x) * Math.min(1, dt * 6); g.y += (py + .9 - g.y) * Math.min(1, dt * 6); g.mesh.position.x = g.x; }
       for (const g of giftsArr) {
         if (!g.taken && Math.abs(g.x - dist) < .6 && Math.abs(g.y - (py + .9)) < .95) {
           g.taken = true; scene.remove(g.mesh);
@@ -499,7 +641,8 @@
           else { gifts++; pop(g.mesh.position, 0xffd36a); SND('gift'); const el = $('gGiftsBox'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
         }
       }
-      if (dashLeft > 0 && (trailT -= dt) <= 0) { trailT = .08; pop(new T.Vector3(dist - .4, .9 + py, .1), 0xff7a2a); }
+      if ((flyLeft > 0 || cheerLeft > 0) && (trailT -= dt) <= 0) { trailT = .09; pop(new T.Vector3(dist - .4, .9 + py, .1), 0xfff1c2); }
+      if (toastT > 0 && (toastT -= dt) <= 0) toast('');
       if (state === 'run' && dist >= TOTAL) { endGame(true); for (let i = 0; i < 4; i++) setTimeout(() => pop(new T.Vector3(TOTAL + (Math.random() - .5) * 3, 2 + Math.random() * 2, .5), i % 2 ? 0xffd36a : 0xff5a5a), i * 160); }
       hud();
     }
@@ -510,6 +653,7 @@
     const sw = running ? Math.sin(ph) * .9 : Math.sin(t * 2) * .08;
     P.legL.rotation.z = sw; P.legR.rotation.z = -sw; P.armL.rotation.z = -sw * .8; P.armR.rotation.z = sw * .8;
     if (py > 0) { P.legL.rotation.z = .7; P.legR.rotation.z = -.3; P.armL.rotation.z = -2.4; P.armR.rotation.z = -2.2; }
+    if (flyLeft > 0) { P.legL.rotation.z = Math.sin(t * 12) * .5; P.legR.rotation.z = -Math.sin(t * 12) * .5; P.armL.rotation.z = -2.9; P.armR.rotation.z = -2.9; }
     if (state === 'over' && finished) { P.armL.rotation.z = -2.6 + Math.sin(t * 10) * .4; P.armR.rotation.z = -.3; }
     P.body.position.y = running ? Math.abs(Math.sin(ph)) * .08 : 0;
     P.body.scale.x += (1 - P.body.scale.x) * .18; P.body.scale.y += (1 - P.body.scale.y) * .18; P.body.scale.z += (1 - P.body.scale.z) * .18;
@@ -521,6 +665,29 @@
       const h = o.mesh.userData.head; if (h) h.position.x = .36 + Math.max(0, Math.sin(t * 6 + o.x)) * .08;
       if (o.fly) { o.mesh.position.y = flyY(o, gt); o.mesh.rotation.z = Math.sin(t * 14 + o.x) * .12; }
     }
+    // 천사·악마 움직임
+    for (const o of obstacles) if (o.devil && !o.gone) {
+      if (o.kind === 'drun') { const d = o.mesh.userData.d; d.position.y = Math.abs(Math.sin(t * (o.active ? 16 : 4))) * (o.active ? .18 : .05); }
+      else { const [a, b] = o.mesh.userData.pair; a.position.y = Math.abs(Math.sin(t * 11)) * .15; b.position.y = Math.abs(Math.sin(t * 11 + 1.5)) * .15; a.rotation.z = Math.sin(t * 9) * .3; b.rotation.z = -Math.sin(t * 9) * .3; o.mesh.userData.dust.scale.x = 1.5 + Math.sin(t * 7) * .2; }
+    }
+    for (const b of baits) { if (!b.taken) b.bait.material.opacity = .75 + Math.sin(t * 6) * .25; b.devil.position.y = Math.abs(Math.sin(t * 3)) * .06; }
+    helpers = helpers.filter(h => {
+      h.life -= dt; const g = h.g;
+      (g.userData.wings || []).forEach(w => { w.piv.rotation.x = Math.sin(t * 18) * .5 * w.sd; });
+      if (h.kind === 'carry') g.position.set(dist - .1, py + 1.55, .1 + .55 * h.sd);
+      else if (h.kind === 'cheer') g.position.set(dist - 1.4 - (h.i % 2) * .9, 1.4 + Math.sin(t * 5 + h.i) * .2 + (h.i > 1 ? .9 : 0), .1 + (h.i - 1.5) * .9);
+      else if (h.kind === 'fight') {
+        const o = h.target; g.position.y += (1.0 - g.position.y) * Math.min(1, dt * 10); g.position.x = o.x - .7;
+        o.mesh.rotation.z = Math.sin(t * 40) * .3; o.mesh.position.y = Math.max(0, o.mesh.position.y + dt * (h.life < .45 ? 6 : 0));
+        if (h.life < .45 && o.mesh.visible) { pop(new T.Vector3(o.x, .8, .1), 0xfff1c2); pop(new T.Vector3(o.x, .8, .1), 0xff4040); o.mesh.visible = false; }
+      } else if (h.kind === 'push') {
+        const o = h.target; g.position.y += (.9 - g.position.y) * Math.min(1, dt * 8); g.position.z += (.2 - g.position.z) * Math.min(1, dt * 3); g.position.x = o.x - .4;
+        o.mesh.position.z -= dt * 5; o.mesh.rotation.x -= dt * 1.2;
+        if (o.mesh.position.z < -4) o.mesh.visible = false;
+      }
+      if (h.life <= 0) { scene.remove(g); if (h.kind === 'fight' || h.kind === 'push') h.target.mesh.visible = false; return false; }
+      return true;
+    });
     pops = pops.filter(p => {
       p.life -= dt * 1.3; const a = p.pts.geometry.attributes.position;
       for (let i = 0; i < p.vel.length; i++) { p.vel[i].y -= 9 * dt; a.setXYZ(i, a.getX(i) + p.vel[i].x * dt, a.getY(i) + p.vel[i].y * dt, a.getZ(i) + p.vel[i].z * dt); }
@@ -591,13 +758,13 @@
     try { localStorage.setItem('hb_nick', name); } catch {}
     const st = runReq ? await runReq : null;
     if (!st || !st.ok || !st.runId) { $('gSaveMsg').textContent = L('출발 기록을 확인하지 못했어요. 다시 달려 주세요.', 'We missed your start. Run it again!'); return; }
-    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, dashes, passed, finished: true };
+    const body = { action: 'save', runId: st.runId, token: myToken(), name, runMs: Math.round(runT * 1000), gifts, boosts, angels, tempts, passed, finished: true };
     const r = await api('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r && r.ok) {
       runReq = null;
       $('gSaveMsg').textContent = r.best < r.record ? L(`최고 기록 ${fmt(r.best / 1000)} 유지 중 · 현재 ${r.rank}위`, `Your best is still ${fmt(r.best / 1000)} · you're #${r.rank}`) : L(`${r.rank}위로 기록됐어요! (참가 ${r.players}명)`, `You're #${r.rank}! (${r.players} players)`);
       $('gSaveBox').hidden = true; loadRank(name);
-      if (r.code) { try { localStorage.setItem('hb_mine', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
+      if (r.code) { try { localStorage.setItem('hb_mine_v2', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
       if (window.HB_refreshTop) window.HB_refreshTop();
     } else {
       $('gSaveMsg').textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.');
@@ -648,7 +815,7 @@
     $('gReady').hidden = true; $('gOver').hidden = true; $('gLock').hidden = false; $('gLockMsg').textContent = '';
     $('gMis1').classList.toggle('done', m1()); $('gMis2').classList.toggle('done', m2());
     // 1등과의 차이
-    let mine = null; try { mine = JSON.parse(ls.get('hb_mine') || 'null'); } catch {}
+    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
     const top = window.__hbTop, gap = $('gLockGap');
     if (mine && mine.best && top && top.ms && mine.name !== top.name) { gap.textContent = L(`1등 기록 ${fmt(top.ms / 1000)}까지 ${((mine.best - top.ms) / 1000).toFixed(3)}초!`, `You're ${((mine.best - top.ms) / 1000).toFixed(3)}s off #1 (${fmt(top.ms / 1000)})!`); gap.hidden = false; }
     else if (mine && top && mine.name === top.name) { gap.textContent = L('👑 지금 1등이에요! 자리를 지켜보세요', '👑 You’re #1 right now! Hold the spot'); gap.hidden = false; }
@@ -676,7 +843,7 @@
   }
   async function invite(msgEl) {
     const ref = myRef(), url = location.href.split(/[?#]/)[0] + '?ref=' + ref + (window.HB_lang && window.HB_lang() === 'en' ? '&lang=en' : '');
-    let mine = null; try { mine = JSON.parse(ls.get('hb_mine') || 'null'); } catch {}
+    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
     const text = mine && mine.best ? L(`생일파티 오픈런 내 기록 ${fmt(mine.best / 1000)} 깨볼 사람? 🏃 1등은 현장 선물!`, `My Birthday Party Rush time: ${fmt(mine.best / 1000)}. Think you can beat it? 🏃 #1 gets a gift at the party!`) : L('생일파티 오픈런! 뚝섬역 → 파티장 달리기 1등은 현장 선물 🏃', 'Birthday Party Rush! Race from Ttukseom Station to the party. #1 gets a gift 🏃');
     let ok = false;
     if (navigator.share) {
@@ -745,10 +912,10 @@
     addEventListener('keydown', (e) => {
       if ($('game').hidden || document.activeElement === $('gName')) { if (e.code === 'Escape' && !$('game').hidden) close(); return; }
       if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
-      if (e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); dash(); }
+      if (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); callAngel(); }
       if (e.code === 'Escape') close();
     });
-    $('gDash').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); dash(); });
+    $('gDash').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); callAngel(); });
     $('gRetry').addEventListener('click', () => { reset(); begin(); });
     $('gMis1').addEventListener('click', () => { if (m1()) return; window.HB_fromLock = true; close(); if (window.HB_goJoin) window.HB_goJoin(); });
     $('gMis2').addEventListener('click', async () => { if (await invite($('gLockMsg'))) { $('gMis2').classList.add('done'); if (playsLeft() > 0) unlockToReady(L('👥 +3판', '👥 +3 runs')); } });

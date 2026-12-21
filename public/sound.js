@@ -264,6 +264,41 @@
     gift() { const t = ctx.currentTime; box(88, t, .22, sfxBus, 1.2); box(95, t + .07, .2, sfxBus, 1.4); },
     dash() { const t = ctx.currentTime; sweep('sawtooth', 70, 160, .9, .18, t); noise(t, 1.0, 900, .6, .4, 'lowpass'); noise(t + .05, .7, 3000, .8, .2); },
     ready() { const t = ctx.currentTime; box(91, t, .2, sfxBus, 1); box(96, t + .1, .22, sfxBus, 1.4); },
+    // ---- 천사 · 악마 ----
+    fly() { const t = ctx.currentTime; [76, 79, 84, 88, 91].forEach((m, i) => box(m + 12, t + i * .05, .12, sfxBus, 1.4)); for (let i = 0; i < 6; i++) noise(t + i * .16, .12, 900, .8, .25, 'bandpass'); },
+    smash() { const t = ctx.currentTime; noise(t, .18, 1400, .7, .5); kick(t, sfxBus, .35); box(93, t + .02, .08, sfxBus, .8); },
+    fight() {
+      const t = ctx.currentTime; [84, 88, 91].forEach((m, i) => box(m, t + i * .05, .12, sfxBus, 1.2));
+      for (let i = 0; i < 5; i++) { kick(t + .15 + i * .09, sfxBus, .45); noise(t + .15 + i * .09, .07, 2200, 1, .35); }
+      bell(72, t + .65, .12, sfxBus); [88, 93, 96].forEach((m, i) => box(m, t + .65 + i * .07, .1, sfxBus, 1.6));
+    },
+    push() { const t = ctx.currentTime; [84, 88, 91].forEach((m, i) => box(m, t + i * .05, .12, sfxBus, 1.2)); sweep('sawtooth', 160, 60, .7, .08, t + .2); noise(t + .2, .8, 600, .6, .35, 'lowpass'); },
+    choir() {
+      // 천사 합창 "아~" + 나팔 + 북 (3초)
+      const t = ctx.currentTime + .02, chord = [[60, 64, 67, 72], [65, 69, 72, 77], [67, 71, 74, 79], [72, 76, 79, 84]];
+      chord.forEach((ch, k) => ch.forEach(m => {
+        const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), tt = t + k * .75;
+        o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.value = hz(m); o2.frequency.value = hz(m) * 1.006;
+        const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 5.2; vg.gain.value = 3; vib.connect(vg); vg.connect(o.frequency); vg.connect(o2.frequency);
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.018, tt + .15); g.gain.setValueAtTime(.016, tt + .6); g.gain.linearRampToValueAtTime(0, tt + .85);
+        // 모음 "아" 포먼트
+        [[800, 6, 1], [1150, 8, .6], [2900, 10, .25]].forEach(([f, q, a]) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; const ag = ctx.createGain(); ag.gain.value = a * 3; o.connect(bp); o2.connect(bp); bp.connect(ag); ag.connect(g); });
+        g.connect(sfxBus); [o, o2, vib].forEach(x => { x.start(tt); x.stop(tt + .9); });
+      }));
+      // 나팔 팡파레
+      const brass = (m, tt, d) => [0, 6].forEach(c => { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = c; f.type = 'lowpass'; f.frequency.value = 2600; g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.035, tt + .03); g.gain.exponentialRampToValueAtTime(.001, tt + d); o.connect(f); f.connect(g); g.connect(sfxBus); o.start(tt); o.stop(tt + d + .05); });
+      [[72, 0, .2], [72, .22, .2], [76, .44, .2], [79, .66, .5], [84, 1.5, .25], [79, 1.78, .25], [84, 2.06, .7]].forEach(([m, d, l]) => brass(m, t + d, l));
+      // 북
+      for (let i = 0; i < 12; i++) { kick(t + i * .25, sfxBus, i % 4 === 0 ? .45 : .25); if (i % 2) noise(t + i * .25, .1, 1800, .8, .15); }
+    },
+    devil() {
+      const t = ctx.currentTime; sweep('sawtooth', 110, 55, .5, .12, t);
+      [0, .14, .28].forEach((d, i) => { sweep('square', 520 - i * 60, 380 - i * 60, .1, .05, t + .35 + d); });
+    },
+    tricked() {
+      const t = ctx.currentTime; sweep('sine', 700, 140, .45, .22, t); sweep('triangle', 350, 90, .45, .12, t);
+      [0, .12, .24].forEach((d, i) => sweep('square', 620 - i * 70, 460 - i * 70, .09, .05, t + .5 + d));
+    },
     crash() {
       bgmStop(.03); const t = ctx.currentTime;
       kick(t, sfxBus, .8); noise(t, .35, 700, .7, .6, 'lowpass'); noise(t, .15, 3000, 1, .3);

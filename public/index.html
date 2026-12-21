@@ -421,6 +421,21 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
 .gc-closed{display:block;margin:-4px 0 10px;font-size:12.5px;font-weight:600;color:var(--red);text-align:center}
 .gc-closed[hidden]{display:none}
 .card .gc-play.wide{display:block;width:100%;padding:13px 0;text-align:center}
+
+/* 천사 버튼 · 알림 · TIP */
+.g-dash em{position:absolute;top:6px;right:8px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#fff;color:#9E2422;font:700 11px/18px 'Pretendard',sans-serif;font-style:normal;text-align:center}
+.g-dash i{background:linear-gradient(0deg,#ffe9a8,#fffaf0)!important}
+.g-dash.on{border-color:#ffe08a!important;animation:angelOn .9s ease-in-out infinite!important}
+.g-dash.spent{opacity:.35}
+@keyframes angelOn{50%{box-shadow:0 0 0 8px rgba(255,236,170,.25),0 0 26px rgba(255,236,170,.85)}}
+#gStage.fx-angel::after{opacity:1;box-shadow:inset 0 0 110px 26px rgba(255,236,170,.6)}
+.g-toast{position:absolute;left:50%;top:32%;transform:translate(-50%,-6px);z-index:4;margin:0;padding:9px 16px;border-radius:999px;background:rgba(20,6,8,.72);color:#fff3cf;font:700 15px/1.3 'Pretendard',-apple-system,sans-serif;white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.g-toast.on{opacity:1;transform:translate(-50%,0)}
+.g-tip{display:flex;flex-direction:column;gap:5px;margin:10px 0 2px;padding:11px 12px;border-radius:12px;border:1px dashed rgba(232,196,110,.55);background:rgba(0,0,0,.16);text-align:left;font-size:12.5px;line-height:1.45;color:var(--cream)}
+.g-tip b{font-size:13px;color:var(--gold-hi)}
+.g-tip em{font-style:normal;font-weight:700;color:var(--gold-hi)}
+.g-tip small{opacity:.75}
+html[lang="en"] .g-rules li>span:last-child{white-space:normal}
 </style>
 </head>
 <body>
@@ -602,7 +617,8 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
         <span class="lbl fi">separates</span>
       </div>
     </div>
-    <button class="g-dash" id="gDash" type="button" aria-label="부스터"><i id="gGauge"></i><span>🔥<small data-i18n="gDashL">부스터</small></span></button>
+    <button class="g-dash" id="gDash" type="button" aria-label="천사 부르기"><i id="gGauge"></i><span>😇<small data-i18n="gDashL">천사</small></span><em id="gAngelN">0</em></button>
+    <p class="g-toast" id="gToast" aria-live="polite"></p>
     <div class="g-panel" id="gReady">
       <div class="g-card">
         <div class="lang-sw g-lang" role="group" aria-label="Language"><button type="button" data-lang="ko">KO</button><button type="button" data-lang="en">EN</button></div>
@@ -610,13 +626,19 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
         <p class="g-subc" data-i18n="gSub">뚝섬역 1번 출구 → 파티장까지 실제 동선!</p>
         <ul class="g-rules">
           <li data-i18n="gR1"><span>👆</span><span><b>탭하면 점프!</b> <small>(PC 스페이스바)</small></span></li>
-          <li data-i18n="gR2"><span>🔥</span><span><b>게이지 차면 부스터</b> <small>(PC D키)</small></span></li>
-          <li data-i18n="gR3"><span>🚧</span><span>장애물에 닿으면 <b>바로 탈락</b></span></li>
+          <li data-i18n="gR2"><span>😇</span><span>장애물 4개 넘으면 <b>천사 충전</b> <small>(최대 3번)</small></span></li>
+          <li data-i18n="gR3"><span>🚧</span><span>장애물·악마에 닿으면 <b>바로 탈락</b></span></li>
           <li data-i18n="gR4"><span>🏁</span><span><b>가장 빨리 도착하면 1등!</b></span></li>
         </ul>
+        <div class="g-tip" data-i18n="gTip"><b>💡 TIP · 천사 이렇게 쓰세요</b>
+          <span>😈 악마가 달려오면 → 천사가 <em>대신 싸워요</em></span>
+          <span>👿 악마끼리 싸우면 → 천사가 <em>밀어내요</em></span>
+          <span>✨ 평소엔 → <em>날개 비행</em>·<em>응원단</em>이 번갈아</span>
+          <span>🪤 "지름길"은 함정! 점프로 피하기 <small>(+2초)</small></span>
+        </div>
         <p class="g-lab" data-i18n="gLab">배경 모드 선택</p>
         <div class="g-theme" role="group" aria-label="배경 모드 선택"><button type="button" data-theme="day" data-i18n="gDay">☀️ 낮 모드</button><button type="button" data-theme="night" data-i18n="gNight">🌙 밤 모드</button></div>
-        <div class="g-how" data-i18n="gHow"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>🔥</b>1.8배 부스터</div></div>
+        <div class="g-how" data-i18n="gHow"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>😇</b>천사 3번</div></div>
         <p class="g-left" id="gLeftR"></p>
         <button class="btn yes" id="gStart" style="width:100%" data-i18n="gStart">출발!</button>
       </div>
@@ -831,7 +853,7 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
     const cl = $('gcClosed');
     if (cl) { cl.hidden = !r.closed; cl.textContent = L('🏁 기록 마감 · 최종 순위', '🏁 Leaderboard closed · final standings'); }
     let mine = window.__hbMine || null;
-    try { mine = mine || JSON.parse(localStorage.getItem('hb_mine') || 'null'); } catch {}
+    try { mine = mine || JSON.parse(localStorage.getItem('hb_mine_v2') || 'null'); } catch {}
     const box = $('gcMine');
     if (box && mine && mine.code) {
       box.textContent = '';
