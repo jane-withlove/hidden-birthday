@@ -10,7 +10,7 @@
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
   const FLY_T = 2, FLY_MUL = 1.5;        // 날개 비행: 2초 무적 + 1.5배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
-  const TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
@@ -48,7 +48,7 @@
   let player, P, shadowBlob, snow;
   let obstacles = [], giftsArr = [], pops = [];
   let state = 'idle', dist = 0, speed = SPEED0, vy = 0, py = 0, gifts = 0, passed = 0, runT = 0, finished = false;
-  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, cheerLeft = 0, tempts = 0, autoNext = 'fly', trailT = 0, runReq = null;
+  let lastStep = true, gt = 0, boosts = 0, angels = 0, charges = 0, passSince = 0, boostLeft = 0, flyLeft = 0, graceLeft = 0, cheerLeft = 0, tempts = 0, autoNext = 'fly', trailT = 0, runReq = null;
   let baits = [], helpers = [], toastT = 0;
   const fmt = (sec) => { const ms = Math.max(0, Math.round(sec * 1000)); const m = Math.floor(ms / 60000), s2 = Math.floor(ms / 1000) % 60, r = ms % 1000; return `${String(m).padStart(2, '0')}:${String(s2).padStart(2, '0')}.${String(r).padStart(3, '0')}`; };
   const record = () => Math.max(0, runT + tempts * TEMPT_SEC - gifts * GIFT_SEC);
@@ -501,7 +501,7 @@
   // ---------- 게임 흐름 ----------
   function reset() {
     dist = 0; speed = SPEED0; vy = 0; py = 0; gifts = 0; passed = 0; finished = false; runT = 0; curSec = '';
-    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; cheerLeft = 0; tempts = 0; autoNext = 'fly'; runReq = null; fxClass(); toast('');
+    boosts = 0; angels = 0; charges = 0; passSince = 0; boostLeft = 0; flyLeft = 0; graceLeft = 0; cheerLeft = 0; tempts = 0; if (player) player.visible = true; autoNext = 'fly'; runReq = null; fxClass(); toast('');
     player.rotation.x = 0; makeCourse(); hud(); placeCamera(true);
   }
   function start() {
@@ -605,7 +605,8 @@
     if (state === 'run') {
       runT += dt;
       const was = flyLeft > 0 || cheerLeft > 0 || boostLeft > 0;
-      if (flyLeft > 0) flyLeft = Math.max(0, flyLeft - dt);
+      if (flyLeft > 0) { flyLeft = Math.max(0, flyLeft - dt); if (flyLeft === 0) graceLeft = GRACE_T; }   // 비행이 끝나면 착지 보호 시작
+      if (graceLeft > 0) { graceLeft = Math.max(0, graceLeft - dt); player.visible = graceLeft === 0 || Math.floor(gt * 14) % 2 === 0; }
       if (cheerLeft > 0) cheerLeft = Math.max(0, cheerLeft - dt);
       if (boostLeft > 0) boostLeft = Math.max(0, boostLeft - dt);
       if (was && !(flyLeft > 0 || cheerLeft > 0 || boostLeft > 0)) fxClass();
@@ -620,10 +621,10 @@
         if (o.active && o.x > dist - 6) { o.x -= DEVIL_V * dt; o.mesh.position.x = o.x; }
       }
       for (const o of obstacles) {
-        if (!o.gone && flyLeft > 0 && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
-        // 😈 악마 머리 밟기: 내려오는 중에 머리 위에서 닿으면 악마가 사라지고 살짝 튀어 오름
-        if (o.devil && !o.gone && vy < 0 && py > o.h * .55 && Math.abs(o.x - dist) < o.w / 2 + .3) {
-          o.gone = true; vy = 7.5; P.body.scale.set(1.15, .85, 1.15);
+        if (!o.gone && (flyLeft > 0 || graceLeft > 0) && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
+        // 😈 점프 중(발이 땅에서 떨어진 상태)에 악마에 닿으면 무조건 물리침
+        if (o.devil && !o.gone && py > .05 && Math.abs(o.x - dist) < o.w / 2 + .3) {
+          o.gone = true; vy = Math.max(vy, 7.5); P.body.scale.set(1.15, .85, 1.15);
           pop(new T.Vector3(o.x, o.h, .1), 0xff4040); pop(new T.Vector3(o.x, o.h, .1), 0xffe14a);
           helpers.push({ g: new T.Group(), kind: 'squash', life: .35, target: o });
           SND('stomp'); toast(L('😈 밟기 성공!', '😈 Stomped!'), 1000);
