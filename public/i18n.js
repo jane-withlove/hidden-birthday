@@ -71,7 +71,7 @@
     gDay: '☀️ Day',
     gNight: '🌙 Night',
     gHow: '<div><b>⚡</b>2s speed-up</div><div><b>🎁</b>-0.3 sec</div><div><b>😇</b>3 angels</div>',
-    gTip: '<b>💡 TIP · Call your angel!</b><span>😈 Devil charging? → angel <em>fights it off</em></span><span>👿 Devil brawl ahead? → angel <em>takes them down</em></span><span>😇 You get <em>3</em> angel calls <small>(they show up for whatever you’re facing!)</small></span>',
+    gTip: '<b>💡 TIP · Call your angel!</b><span>😈 Devil charging? → angel <em>fights it off</em></span><span>👿 Devil brawl ahead? → angel <em>takes them down</em></span><span>😇 You get <em>3</em> angel calls</span>',
     gStart: 'Go!',
     gLockH: '🔒 Out of runs!',
     gLockTimer: '⏳ <b id="gLockT">05:00</b> till your next run',
