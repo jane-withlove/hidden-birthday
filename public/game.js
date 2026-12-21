@@ -307,9 +307,10 @@
     const hr = new T.Mesh(new T.SphereGeometry(.255, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hair); hr.position.y = 1.72; g.add(hr);
     const leg = () => { const p = new T.Group(); const m = new T.Mesh(new T.CylinderGeometry(.09, .08, .62, 8), pant); m.position.y = -.31; p.add(m); p.position.y = .66; g.add(p); return p; };
     const lL = leg(), lR = leg(); lL.position.z = .12; lR.position.z = -.12;
-    const hit = new T.Mesh(new T.BoxGeometry(1.4, 2.6, 1.4), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.1; g.add(hit);
+    const hit = new T.Mesh(new T.BoxGeometry(2.6, 4.2, 2.6), new T.MeshBasicMaterial({ visible: false })); hit.position.y = 1.1; g.add(hit);
     const tag = new T.Sprite(new T.SpriteMaterial({ map: canvasTex(128, 128, (c) => { c.font = `88px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('👋', 64, 70); }, 'pedTag'), transparent: true, depthWrite: false }));
-    tag.scale.set(.7, .7, 1); tag.position.y = 2.35; g.add(tag);
+    tag.scale.set(1.2, 1.2, 1); tag.position.y = 2.6; g.add(tag);
+    g.scale.setScalar(.55);   // 주인공의 절반 정도 크기
     g.traverse(o => { if (o.isMesh && o !== hit) o.castShadow = true; });
     return { g, lL, lR, hit, tag };
   }
@@ -790,11 +791,13 @@
         if (state === 'run' && p.x - dist < 40) p.x -= dt * .9;
         const w = Math.sin(t * 5 + p.i) * .5; p.lL.rotation.z = w; p.lR.rotation.z = -w;
         p.g.position.set(p.x, .15, p.z); p.g.rotation.y = -Math.PI / 2;
-        if (p.tag.parent) p.tag.position.y = 2.35 + Math.sin(t * 4 + p.i) * .08;
+        if (p.tag.parent) p.tag.position.y = 2.6 + Math.sin(t * 4 + p.i) * .12;
       } else {
-        const tx = dist - 1.05 * (p.slot + 1), k = Math.min(1, dt * 7);
-        p.x += (tx - p.x) * k; p.z += (.1 - p.z) * k;
-        const fy = pyAt(t - .1 * (p.slot + 1));
+        // 주인공 바로 뒤에 두 줄로 바짝 붙어 따라옴 (합류 순간 0.25초 동안만 날아와 붙음)
+        const row = Math.floor(p.slot / 2), tx = dist - .75 - row * .6, tz = .1 + (p.slot % 2 ? .45 : -.3);
+        p.jt = (p.jt || 0) + dt; const k = p.jt < .25 ? Math.min(1, dt * 14) : 1;
+        p.x += (tx - p.x) * k; p.z += (tz - p.z) * k;
+        const fy = pyAt(t - .06 * (row + 1));
         p.g.position.set(p.x, .15 + fy, p.z); p.g.rotation.y = Math.PI / 2 - .95;
         const w = state === 'run' && fy === 0 ? Math.sin(ph + p.slot) * .9 : (fy > 0 ? .6 : 0); p.lL.rotation.z = w; p.lR.rotation.z = -w;
       }
