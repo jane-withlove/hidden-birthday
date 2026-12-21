@@ -285,10 +285,10 @@ textarea.field{min-height:86px;resize:vertical}
 
 .g-h{font-size:clamp(26px,7.5vw,32px)!important;letter-spacing:-.02em;margin-bottom:6px!important}
 .g-subc{font-size:14px!important;line-height:1.55}
-.g-rules{list-style:none;margin:14px 0 4px;padding:12px 12px;border-radius:12px;background:rgba(0,0,0,.22);text-align:left;display:grid;gap:8px}
-.g-rules li{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:13.5px;line-height:1.45;color:var(--cream)}
+.g-rules{list-style:none;margin:14px 0 4px;padding:11px 12px;border-radius:12px;background:rgba(0,0,0,.22);text-align:left;display:grid;gap:8px}
+.g-rules li{display:grid;grid-template-columns:18px 1fr;gap:5px;font-size:12.5px;line-height:1.45;color:var(--cream)}
 .g-rules b{color:var(--gold-hi)}
-.g-rules small{font-size:11.5px;color:var(--cream-dim)}
+.g-rules small{font-size:11px;color:var(--cream-dim)}
 .g-rules li>span:last-child{white-space:nowrap}
 .g-lab{margin-top:14px;margin-bottom:6px;font-size:12.5px!important;font-weight:700;color:var(--gold-hi)!important;text-align:left}
 .sec-t{margin-top:34px;font-size:clamp(17px,4.8vw,20px);font-weight:700;color:var(--gold-hi);letter-spacing:-.01em}
@@ -637,22 +637,21 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
         <div class="lang-sw g-lang" role="group" aria-label="Language"><button type="button" data-lang="ko">KO</button><button type="button" data-lang="en">EN</button></div>
         <h2 class="g-h" data-i18n="gH">생일파티 오픈런!</h2>
         <p class="g-subc" data-i18n="gSub">뚝섬역 1번 출구 → 파티장까지 실제 동선!</p>
+        <p class="g-lab" data-i18n="gLab">배경 모드 선택</p>
+        <div class="g-theme" role="group" aria-label="배경 모드 선택"><button type="button" data-theme="day" data-i18n="gDay">☀️ 낮</button><button type="button" data-theme="night" data-i18n="gNight">🌙 밤</button></div>
+        <div class="g-how" data-i18n="gHow"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>😇</b>천사 3번</div></div>
+        <p class="g-left" id="gLeftR"></p>
+        <button class="btn yes" id="gStart" style="width:100%" data-i18n="gStart">출발!</button>
         <ul class="g-rules">
           <li data-i18n="gR1"><span>👆</span><span><b>탭하면 점프!</b> <small>(PC 스페이스바)</small></span></li>
           <li data-i18n="gR2"><span>😇</span><span>장애물 4개 넘으면 <b>천사 충전</b> <small>(최대 3번)</small></span></li>
-          <li data-i18n="gR3"><span>🚧</span><span>장애물·악마에 닿으면 <b>바로 탈락</b></span></li>
-          <li data-i18n="gR4"><span>🏁</span><span><b>가장 빨리 도착하면 1등!</b></span></li>
+          <li data-i18n="gR3"><span>🚧</span><span>장애물에 닿으면 <b>탈락</b>, 악마는 <b>점프로 물리쳐요!</b></span></li>
         </ul>
         <div class="g-tip" data-i18n="gTip"><b>💡 TIP · 천사를 불러보세요!</b>
           <span>😈 악마가 달려오면 → 천사가 <em>대신 싸워요</em></span>
           <span>👿 싸움악마가 나타나면 → 천사가 <em>물리쳐줘요</em></span>
           <span>😇 천사는 총 <em>3번</em> 부를 수 있어요</span>
         </div>
-        <p class="g-lab" data-i18n="gLab">배경 모드 선택</p>
-        <div class="g-theme" role="group" aria-label="배경 모드 선택"><button type="button" data-theme="day" data-i18n="gDay">☀️ 낮</button><button type="button" data-theme="night" data-i18n="gNight">🌙 밤</button></div>
-        <div class="g-how" data-i18n="gHow"><div><b>⚡</b>2초 가속</div><div><b>🎁</b>-0.3초</div><div><b>😇</b>천사 3번</div></div>
-        <p class="g-left" id="gLeftR"></p>
-        <button class="btn yes" id="gStart" style="width:100%" data-i18n="gStart">출발!</button>
       </div>
     </div>
     <div class="g-panel" id="gLock" hidden>
