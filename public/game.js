@@ -606,6 +606,8 @@
       ? L(`주행 ${fmt(runT)}` + (perfects ? ` · 퍼펙트 ${perfects}개 -${(perfects * PERF_SEC).toFixed(1)}초` : '') + (tempts ? ` · 유혹 +${tempts * TEMPT_SEC}초` : ''), `Run time ${fmt(runT)}` + (perfects ? ` · ${perfects} perfect −${(perfects * PERF_SEC).toFixed(1)}s` : '') + (tempts ? ` · tricked +${tempts * TEMPT_SEC}s` : ''))
       : L('완주해야 기록이 남아요. 다시 도전!', 'Finish the run to make the board. Go again!');
     $('gSaveMsg').textContent = ''; $('gSave').disabled = false; $('gCode').hidden = true;
+    pendingSave = fin && !window.HB_closed; lastRec = record(); $('gSaveBox').classList.toggle('need', pendingSave);
+    if (pendingSave) { $('gSaveMsg').textContent = L('🏆 닉네임을 써야 순위와 1등 인증코드가 남아요', '🏆 Add a nickname to get on the board and get a winner code'); try { const n = localStorage.getItem('hb_nick'); if (n && !$('gName').value) $('gName').value = n; } catch {} }
     $('gSaveBox').hidden = !fin || !!window.HB_closed;
     if (fin && window.HB_closed) $('gSaveMsg').textContent = L('🏁 12/25 오전 11시에 기록이 마감됐어요. 현장에서 만나요!', '🏁 The leaderboard closed Dec 25, 11 AM. See you at the party!');
     $('gPhoto').hidden = !fin;
@@ -823,7 +825,7 @@
     if (r && r.ok) {
       runReq = null;
       $('gSaveMsg').textContent = r.best < r.record ? L(`최고 기록 ${fmt(r.best / 1000)} 유지 중 · 현재 ${r.rank}위`, `Your best is still ${fmt(r.best / 1000)} · you're #${r.rank}`) : L(`${r.rank}위로 기록됐어요! (참가 ${r.players}명)`, `You're #${r.rank}! (${r.players} players)`);
-      $('gSaveBox').hidden = true; loadRank(name);
+      $('gSaveBox').hidden = true; pendingSave = false; loadRank(name);
       if (r.code) { try { localStorage.setItem('hb_mine_v3', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
       if (window.HB_refreshTop) window.HB_refreshTop();
     } else {
@@ -961,32 +963,46 @@
     if (state === 'over') { $('gRetry').textContent = retryText(playsLeft()); loadRank(); }
     const el = $('gSec'); if (el) el.textContent = '📍 ' + (window.HB_tw ? window.HB_tw(secAt(dist).name) : secAt(dist).name);
   });
+  // 완주 후 저장 전 이탈 막기: 1등 기록이면 저장해야만 넘어감, 아니면 확인창 한 번
+  let pendingSave = false, lastRec = 0;
+  function leaveOk() {
+    if (!pendingSave || state !== 'over') return true;
+    const top = window.__hbTop;
+    if (!top || lastRec * 1000 < top.ms) {
+      $('gSaveMsg').textContent = L('🥇 1등 기록이에요! 닉네임을 쓰고 저장해야 넘어갈 수 있어요', '🥇 That’s a #1 time! Save it with a nickname before moving on');
+      const b = $('gSaveBox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); $('gName').focus();
+      return false;
+    }
+    if (!confirm(L('기록이 저장되지 않아요. 그래도 넘어갈까요?', 'Your time won’t be saved. Move on anyway?'))) { $('gName').focus(); return false; }
+    pendingSave = false; return true;
+  }
+  const guard = (fn) => (...a) => { if (leaveOk()) fn(...a); };
   let inited = false;
   function init() {
     if (inited || !$('game')) return; inited = true;
     $('gameOpen').addEventListener('click', open);
-    $('gClose').addEventListener('click', close);
+    $('gClose').addEventListener('click', guard(close));
     $('gStage').addEventListener('pointerdown', (e) => { if (e.target.closest('button,input,a,.g-panel')) return; e.preventDefault(); jump(); });
     $('gStart').addEventListener('click', (e) => { e.stopPropagation(); begin(); });
     document.querySelectorAll('.g-theme button').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); setTheme(b.dataset.theme); }));
     document.querySelectorAll('.g-theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === theme)));
     addEventListener('keydown', (e) => {
-      if ($('game').hidden || document.activeElement === $('gName')) { if (e.code === 'Escape' && !$('game').hidden) close(); return; }
+      if ($('game').hidden || document.activeElement === $('gName')) { if (e.code === 'Escape' && !$('game').hidden && leaveOk()) close(); return; }
       if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
       if (e.code === 'KeyA' || e.code === 'KeyD' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { e.preventDefault(); callAngel(); }
-      if (e.code === 'Escape') close();
+      if (e.code === 'Escape' && leaveOk()) close();
     });
     $('gDash').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); callAngel(); });
-    $('gRetry').addEventListener('click', () => { reset(); begin(); });
+    $('gRetry').addEventListener('click', guard(() => { reset(); begin(); }));
     $('gMis1').addEventListener('click', () => { if (m1()) return; window.HB_fromLock = true; close(); if (window.HB_goJoin) window.HB_goJoin(); });
     $('gMis2').addEventListener('click', async () => { if (await invite($('gLockMsg'))) { $('gMis2').classList.add('done'); if (playsLeft() > 0) unlockToReady(L('👥 +3판', '👥 +3 runs')); } });
     $('gInvite').addEventListener('click', async () => { const first = await invite($('gSaveMsg')); if (first) { $('gSaveMsg').textContent = L('👥 초대 완료! 플레이 기회 +3판', '👥 Invite sent! +3 runs'); const l = playsLeft(); $('gRetry').textContent = retryText(l); } });
     $('gLockClose').addEventListener('click', close);
     $('gSave').addEventListener('click', save);
     $('gName').addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); });
-    $('gGoYes').addEventListener('click', () => { close(); if (window.HB_openYes) window.HB_openYes(); });
-    $('gGoNo').addEventListener('click', () => { close(); if (window.HB_openNo) window.HB_openNo(); });
-    $('gGoMap').addEventListener('click', () => { close(); if (window.HB_goMap) window.HB_goMap(); });
+    $('gGoYes').addEventListener('click', guard(() => { close(); if (window.HB_openYes) window.HB_openYes(); }));
+    $('gGoNo').addEventListener('click', guard(() => { close(); if (window.HB_openNo) window.HB_openNo(); }));
+    $('gGoMap').addEventListener('click', guard(() => { close(); if (window.HB_goMap) window.HB_goMap(); }));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
