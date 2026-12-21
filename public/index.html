@@ -874,7 +874,7 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
     const cl = $('gcClosed');
     if (cl) { cl.hidden = !r.closed; cl.textContent = L('🏁 기록 마감 · 최종 순위', '🏁 Leaderboard closed · final standings'); }
     let mine = window.__hbMine || null;
-    try { mine = mine || JSON.parse(localStorage.getItem('hb_mine_v2') || 'null'); } catch {}
+    try { mine = mine || JSON.parse(localStorage.getItem('hb_mine_v3') || 'null'); } catch {}
     const box = $('gcMine');
     if (box && mine && mine.code) {
       box.textContent = '';
@@ -958,14 +958,14 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
 
   // ---------- 게임 미션 ①: 참가 확정 또는 방명록 ----------
   function missionDone(){
-    store.set('hb_m1', '1'); window.HB_fromLock = false;
+    store.set('hb_m1_v2', '1'); window.HB_fromLock = false;
     if (window.HB_missionUpdate) window.HB_missionUpdate('m1');
   }
   // 친구 초대 링크(?ref=코드)로 들어온 경우 한 번만 집계
   try {
     const ref = new URLSearchParams(location.search).get('ref');
-    if (ref && /^[a-z0-9]{8}$/.test(ref) && ref !== store.get('hb_ref') && !store.get('hb_from')) {
-      store.set('hb_from', ref);
+    if (ref && /^[a-z0-9]{8}$/.test(ref) && ref !== store.get('hb_ref') && !store.get('hb_from_v2')) {
+      store.set('hb_from_v2', ref);
       api('/api/ref', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'visit', ref }) });
     }
   } catch {}
@@ -982,12 +982,12 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
   chips($('genderChips'), GENDERS, v => { gender = v; check(); });
   chips($('partyChips'), PARTY, v => { party = v; check(); });
   function rsvpDone(){ $('rsvpForm').hidden = true; $('rsvpDone').hidden = false; }
-  if (store.get('hb_rsvp')) rsvpDone();
+  if (store.get('hb_rsvp_v2')) rsvpDone();
   rsvpSubmit.addEventListener('click', async () => {
     rsvpSubmit.disabled = true; $('rsvpMsg').textContent = L('보내는 중…', 'Sending…');
-    const r = await api('/api/rsvp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ age, gender, party, via: window.HB_fromLock ? 'game_lock' : 'direct', ref: store.get('hb_from') || '' }) });
+    const r = await api('/api/rsvp', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ age, gender, party, via: window.HB_fromLock ? 'game_lock' : 'direct', ref: store.get('hb_from_v2') || '' }) });
     if (r && r.ok) {
-      store.set('hb_rsvp', '1'); rsvpDone(); missionDone();
+      store.set('hb_rsvp_v2', '1'); rsvpDone(); missionDone();
       const b = $('rsvpDone').getBoundingClientRect(); burst(b.left + b.width/2, b.top + 20, 120);
     } else { $('rsvpMsg').textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.'); check(); }
   });

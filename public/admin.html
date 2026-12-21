@@ -63,6 +63,7 @@ th{background:#2c0a0a}
     <p class="note">같은 기기에서는 한 번만 응답하도록 막아 두었지만, 기기를 바꾸거나 브라우저 기록을 지우면 다시 응답할 수 있어 대략적인 숫자로 봐 주세요.</p>
     <button id="refresh" style="margin-top:16px">새로고침</button>
     <button id="resetGame" style="margin-top:10px;background:transparent;color:#ff9a9a;border:1px solid #ff9a9a">게임 순위 초기화</button>
+    <button id="resetAll" style="margin-top:10px;margin-left:6px;background:#7a1d1d;color:#fff;border:1px solid #ff9a9a">⚠️ 전체 초기화</button>
     <p class="note" style="margin-top:6px">게임 규칙이 바뀌었을 때 순위·인증코드·닉네임 잠금을 모두 지웁니다. 되돌릴 수 없어요.</p>
   </div>
 </div>
@@ -109,6 +110,13 @@ $('resetGame').onclick=async()=>{
   let key=''; try{key=sessionStorage.getItem('hb_admin')||'';}catch{} key=key||$('key').value.trim();
   const res=await fetch('/api/stats?action=resetGame',{method:'POST',headers:{'x-admin-key':key}}); const d=await res.json().catch(()=>({}));
   alert(d.ok?'게임 순위를 초기화했어요.':'초기화하지 못했어요: '+(d.error||res.status)); load();
+};
+$('resetAll').onclick=async()=>{
+  if(!confirm('참가 확정·방명록·친구 초대 집계·게임 순위를 전부 지울까요? 되돌릴 수 없어요.')) return;
+  if(prompt('정말 지우려면 "초기화"라고 입력해 주세요.')!=='초기화') return;
+  let key=''; try{key=sessionStorage.getItem('hb_admin')||'';}catch{} key=key||$('key').value.trim();
+  const res=await fetch('/api/stats?action=resetAll',{method:'POST',headers:{'x-admin-key':key}}); const d=await res.json().catch(()=>({}));
+  alert(d.ok?'전체 초기화했어요.':'초기화하지 못했어요: '+(d.error||res.status)); load();
 };
 $('key').addEventListener('keydown',e=>{if(e.key==='Enter')load();});
 try{const k=sessionStorage.getItem('hb_admin'); if(k){$('key').value=k; load();}}catch{}

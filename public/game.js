@@ -615,7 +615,7 @@
   // 1등과의 차이를 숫자로 보여줘서 "조금만 더" 하게 만들기
   function gapMsg(rec) {
     const top = window.__hbTop, el = $('gGap'); if (!el) return;
-    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
+    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v3') || 'null'); } catch {}
     let t;
     if (!top) t = L('🥇 아직 기록이 없어요. 저장하면 바로 1등!', '🥇 No times yet. Save now and you’re #1!');
     else if (rec * 1000 < top.ms) t = L('🥇 지금 기록이면 1등! 꼭 저장하세요', '🥇 That’s a new #1! Save it now');
@@ -817,7 +817,7 @@
       runReq = null;
       $('gSaveMsg').textContent = r.best < r.record ? L(`최고 기록 ${fmt(r.best / 1000)} 유지 중 · 현재 ${r.rank}위`, `Your best is still ${fmt(r.best / 1000)} · you're #${r.rank}`) : L(`${r.rank}위로 기록됐어요! (참가 ${r.players}명)`, `You're #${r.rank}! (${r.players} players)`);
       $('gSaveBox').hidden = true; loadRank(name);
-      if (r.code) { try { localStorage.setItem('hb_mine_v2', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
+      if (r.code) { try { localStorage.setItem('hb_mine_v3', JSON.stringify({ name, code: r.code, best: r.best })); } catch {} window.__hbMine = { name, code: r.code, best: r.best }; showCode(name, r.code); }
       if (window.HB_refreshTop) window.HB_refreshTop();
     } else {
       $('gSaveMsg').textContent = (r && r.error) || L('잠시 후 다시 시도해 주세요.', 'Something went wrong. Try again in a sec.');
@@ -836,7 +836,7 @@
     return PL;
   }
   const savePl = () => ls.set('hb_play', JSON.stringify(PL));
-  const m1 = () => !!(ls.get('hb_m1') || ls.get('hb_rsvp') || window.__hbM1);
+  const m1 = () => !!(ls.get('hb_m1_v2') || ls.get('hb_rsvp_v2') || window.__hbM1);
   const m2 = () => !!pl().m2;
   // 점검용: 주소 뒤에 ?test 또는 ?test=1 을 붙이면 횟수 제한 없이 플레이 (기기에 저장하지 않음)
   const TEST = (() => { try { const v = new URLSearchParams(location.search).get('test'); return v !== null && v !== '0'; } catch { return false; } })();
@@ -868,7 +868,7 @@
     $('gReady').hidden = true; $('gOver').hidden = true; $('gLock').hidden = false; $('gLockMsg').textContent = '';
     $('gMis1').classList.toggle('done', m1()); $('gMis2').classList.toggle('done', m2());
     // 1등과의 차이
-    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
+    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v3') || 'null'); } catch {}
     const top = window.__hbTop, gap = $('gLockGap');
     if (mine && mine.best && top && top.ms && mine.name !== top.name) { gap.textContent = L(`1등 기록 ${fmt(top.ms / 1000)}까지 ${((mine.best - top.ms) / 1000).toFixed(3)}초!`, `You're ${((mine.best - top.ms) / 1000).toFixed(3)}s off #1 (${fmt(top.ms / 1000)})!`); gap.hidden = false; }
     else if (mine && top && mine.name === top.name) { gap.textContent = L('👑 지금 1등이에요! 자리를 지켜보세요', '👑 You’re #1 right now! Hold the spot'); gap.hidden = false; }
@@ -896,7 +896,7 @@
   }
   async function invite(msgEl, kind) {
     const ref = myRef(), url = location.href.split(/[?#]/)[0] + '?ref=' + ref + (window.HB_lang && window.HB_lang() === 'en' ? '&lang=en' : '');
-    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v2') || 'null'); } catch {}
+    let mine = null; try { mine = JSON.parse(ls.get('hb_mine_v3') || 'null'); } catch {}
     const text = kind === 'card' ? L('💌 12/25 단 하루, 특별한 생일파티에 초대합니다! 세퍼레이츠 · 무료입장', '💌 One day only, Dec 25 — you’re invited to a special birthday party! separates · free entry') : mine && mine.best ? L(`생일파티 오픈런 내 기록 ${fmt(mine.best / 1000)} 깨볼 사람? 🏃 1등은 현장 선물!`, `My Birthday Party Rush time: ${fmt(mine.best / 1000)}. Think you can beat it? 🏃 #1 gets a gift at the party!`) : L('생일파티 오픈런! 뚝섬역 → 파티장 달리기 1등은 현장 선물 🏃', 'Birthday Party Rush! Race from Ttukseom Station to the party. #1 gets a gift 🏃');
     let ok = false;
     if (navigator.share) {
