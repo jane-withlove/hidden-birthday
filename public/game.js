@@ -559,7 +559,7 @@
     $('gTime').textContent = fmt(runT);
     const d = $('gDash'), full = angels + charges >= ANGEL_MAX;
     $('gGauge').style.height = (charges > 0 || full ? 100 : passSince / ANGEL_NEED * 100) + '%';
-    $('gAngelN').textContent = charges;
+    document.querySelectorAll('#gPips i').forEach((el, i) => { el.className = i < angels ? 'used' : i < angels + charges ? 'on' : ''; });
     d.classList.toggle('on', charges > 0 && flyLeft <= 0); d.classList.toggle('act', flyLeft > 0 || cheerLeft > 0);
     d.classList.toggle('spent', angels >= ANGEL_MAX);
     $('gBar').style.width = (dist / TOTAL * 100) + '%';
@@ -621,6 +621,14 @@
       }
       for (const o of obstacles) {
         if (!o.gone && flyLeft > 0 && Math.abs(o.x - dist) < o.w / 2 + .5) { o.gone = true; o.mesh.visible = false; pop(new T.Vector3(o.x, .6, .1), 0xfff1c2); SND('smash'); }
+        // 😈 악마 머리 밟기: 내려오는 중에 머리 위에서 닿으면 악마가 사라지고 살짝 튀어 오름
+        if (o.devil && !o.gone && vy < 0 && py > o.h * .55 && Math.abs(o.x - dist) < o.w / 2 + .3) {
+          o.gone = true; vy = 7.5; P.body.scale.set(1.15, .85, 1.15);
+          pop(new T.Vector3(o.x, o.h, .1), 0xff4040); pop(new T.Vector3(o.x, o.h, .1), 0xffe14a);
+          helpers.push({ g: new T.Group(), kind: 'squash', life: .35, target: o });
+          SND('stomp'); toast(L('😈 밟기 성공!', '😈 Stomped!'), 1000);
+          continue;
+        }
         if (hitAt(o, dist, py, gt)) { endGame(false); pop(new T.Vector3(dist, .8, .1), 0xffffff); break; }
         if (!o.passed && dist > o.x + o.w / 2 + .22) {
           o.passed = true; passed++;
@@ -680,6 +688,8 @@
         const o = h.target; g.position.y += (1.0 - g.position.y) * Math.min(1, dt * 10); g.position.x = o.x - .7;
         o.mesh.rotation.z = Math.sin(t * 40) * .3; o.mesh.position.y = Math.max(0, o.mesh.position.y + dt * (h.life < .45 ? 6 : 0));
         if (h.life < .45 && o.mesh.visible) { pop(new T.Vector3(o.x, .8, .1), 0xfff1c2); pop(new T.Vector3(o.x, .8, .1), 0xff4040); o.mesh.visible = false; }
+      } else if (h.kind === 'squash') {
+        const m = h.target.mesh; m.scale.y = Math.max(.15, h.life / .35); m.scale.x = m.scale.z = 1 + (1 - h.life / .35) * .4;
       } else if (h.kind === 'push') {
         const o = h.target; g.position.y += (.9 - g.position.y) * Math.min(1, dt * 8); g.position.z += (.2 - g.position.z) * Math.min(1, dt * 3); g.position.x = o.x - .4;
         o.mesh.position.z -= dt * 5; o.mesh.rotation.x -= dt * 1.2;

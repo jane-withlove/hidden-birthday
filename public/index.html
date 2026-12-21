@@ -436,6 +436,11 @@ html[lang="en"] .card .free{letter-spacing:.22em;text-indent:.22em}
 .g-tip em{font-style:normal;font-weight:700;color:var(--gold-hi)}
 .g-tip small{opacity:.75}
 html[lang="en"] .g-rules li>span:last-child{white-space:normal}
+.g-pips{position:absolute;right:16px;width:78px;bottom:calc(6px + env(safe-area-inset-bottom));z-index:3;display:flex;justify-content:center;gap:7px;pointer-events:none}
+.g-pips i{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,236,170,.75);background:rgba(0,0,0,.35);transition:all .2s}
+.g-pips i.on{background:#ffe08a;border-color:#ffe08a;box-shadow:0 0 8px rgba(255,224,138,.9)}
+.g-pips i.used{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.25)}
+.g-dash{bottom:calc(30px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -617,7 +622,8 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
         <span class="lbl fi">separates</span>
       </div>
     </div>
-    <button class="g-dash" id="gDash" type="button" aria-label="천사 부르기"><i id="gGauge"></i><span>😇<small data-i18n="gDashL">천사</small></span><em id="gAngelN">0</em></button>
+    <button class="g-dash" id="gDash" type="button" aria-label="천사 부르기"><i id="gGauge"></i><span>😇<small data-i18n="gDashL">천사</small></span></button>
+    <span class="g-pips" id="gPips" aria-hidden="true"><i></i><i></i><i></i></span>
     <p class="g-toast" id="gToast" aria-live="polite"></p>
     <div class="g-panel" id="gReady">
       <div class="g-card">

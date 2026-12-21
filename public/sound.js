@@ -266,6 +266,7 @@
     ready() { const t = ctx.currentTime; box(91, t, .2, sfxBus, 1); box(96, t + .1, .22, sfxBus, 1.4); },
     // ---- 천사 · 악마 ----
     fly() { const t = ctx.currentTime; [76, 79, 84, 88, 91].forEach((m, i) => box(m + 12, t + i * .05, .12, sfxBus, 1.4)); for (let i = 0; i < 6; i++) noise(t + i * .16, .12, 900, .8, .25, 'bandpass'); },
+    stomp() { const t = ctx.currentTime; sweep('square', 280, 900, .12, .08, t); kick(t, sfxBus, .4); box(91, t + .05, .12, sfxBus, .9); sweep('sawtooth', 300, 80, .3, .06, t + .08); },
     smash() { const t = ctx.currentTime; noise(t, .18, 1400, .7, .5); kick(t, sfxBus, .35); box(93, t + .02, .08, sfxBus, .8); },
     fight() {
       const t = ctx.currentTime; [84, 88, 91].forEach((m, i) => box(m, t + i * .05, .12, sfxBus, 1.2));
