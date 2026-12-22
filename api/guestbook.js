@@ -1,5 +1,5 @@
 // 방명록: GET 최신 50개 조회, POST 새 메시지 저장
-const { redis, noDb, readBody, rateLimited } = require('./_lib');
+const { redis, noDb, readBody, rateLimited, daily } = require('./_lib');
 
 const PRESETS = [
   '생일 축하합니다!',
@@ -34,6 +34,7 @@ module.exports = async (req, res) => {
       at: new Date().toISOString(),
     };
     await redis.lpush('guestbook', JSON.stringify(entry));
+    await daily('gb');
     return res.status(200).json({ ok: true, entry });
   }
 

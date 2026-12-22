@@ -28,6 +28,16 @@ table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
 th,td{border:1px solid rgba(232,196,110,.25);padding:8px;text-align:center}
 th{background:#2c0a0a}
 .note{font-size:12px;opacity:.65;margin-top:22px;line-height:1.6}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.day{font-size:12.5px;white-space:nowrap}
+table.day td.src{text-align:left;white-space:normal;min-width:140px;font-size:11.5px;opacity:.9}
+.dchart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 4px 0;border-bottom:1px solid rgba(232,196,110,.35);margin-bottom:4px;overflow-x:auto}
+.dcol{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10.5px}
+.dcol .bars{display:flex;gap:2px;align-items:flex-end;height:calc(100% - 16px)}
+.dcol .bars i{width:10px;border-radius:3px 3px 0 0;background:#E8C46E}
+.dcol .bars i.r{background:#ff8a7a}
+.dcol span{opacity:.7;margin-top:3px}
+.legend{font-size:11.5px;opacity:.8;margin:6px 0 8px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -44,6 +54,11 @@ th{background:#2c0a0a}
       <div class="kpi"><b id="kPeople">0</b><span>예상 방문 인원 (본인 포함)</span></div>
       <div class="kpi"><b id="kGb">0</b><span>방명록 (아니요)</span></div>
     </div>
+    <h2>📅 날짜별 (한국 시간)</h2>
+    <p class="legend"><i style="background:#E8C46E"></i>방문<i style="background:#ff8a7a"></i>참가 확정 (최근 14일)</p>
+    <div class="dchart" id="dChart"></div>
+    <div class="tscroll"><table id="dayTb" class="day"></table></div>
+    <p class="note" style="margin-top:6px">방문은 같은 브라우저를 하루 1번만 세요. 전환율 = 참가 확정 ÷ 방문. 방문·게임·공유는 12/22부터, 방명록은 처음부터 날짜별로 보여요. 유입 경로는 그날 처음 들어온 코드 기준이고, 괄호 안은 그 코드로 들어와 참가 확정한 수예요.</p>
     <h2>🔁 친구 초대 · 게임 잠금</h2>
     <div class="kpis">
       <div class="kpi"><b id="kShare">0</b><span>초대 공유 버튼</span></div>
@@ -96,6 +111,18 @@ async function load(){
     bars($('ages'),AGES,d.rsvp.age,t); bars($('genders'),GENDERS,d.rsvp.gender,t);
     const pc=(d.party&&d.party.counts)||{}; bars($('party'),PARTY,pc,PARTY.reduce((n,k)=>n+Number(pc[k]||0),0)); $('kPeople').textContent=(d.party&&d.party.people)||0;
     const iv=d.invite||{}; $('kShare').textContent=iv.shares||0; $('kVisit').textContent=iv.visits||0; $('kRefRsvp').textContent=iv.refRsvp||0; $('kLock').textContent=iv.lockRsvp||0;
+    // 📅 날짜별
+    const dl=d.daily||[], ch2=$('dChart'); ch2.textContent='';
+    const mx=Math.max(1,...dl.map(o=>Math.max(o.pv,o.rsvp)));
+    dl.slice(0,14).reverse().forEach(o=>{const c=document.createElement('div'); c.className='dcol'; const b=document.createElement('div'); b.className='bars';
+      const a=document.createElement('i'); a.style.height=(o.pv/mx*100)+'%'; a.title='방문 '+o.pv; const r2=document.createElement('i'); r2.className='r'; r2.style.height=(o.rsvp/mx*100)+'%'; r2.title='참가 확정 '+o.rsvp;
+      b.append(a,r2); const sp=document.createElement('span'); sp.textContent=o.day.slice(5).replace('-','/'); c.append(b,sp); ch2.appendChild(c);});
+    const dt=$('dayTb'); dt.textContent='';
+    const dh=dt.insertRow(); ['날짜','방문','참가 확정','예상 인원','전환율','방명록','게임 시작','완주','기록 저장','공유','유입 경로'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; dh.appendChild(th);});
+    if(!dl.length){const r3=dt.insertRow(); const c=r3.insertCell(); c.colSpan=11; c.textContent='아직 기록이 없어요';}
+    dl.forEach(o=>{const r3=dt.insertRow();
+      const src=Object.keys(Object.assign({},o.src,o.srcR)).sort((a,b)=>(o.src[b]||0)-(o.src[a]||0)).map(k=>k+' '+(o.src[k]||0)+((o.srcR||{})[k]?'('+o.srcR[k]+')':'')).join(' · ')||'-';
+      [o.day.slice(5).replace('-','/'),o.pv,o.rsvp,o.people,o.pv?Math.round(o.rsvp/o.pv*1000)/10+'%':'-',o.gb,o.play,o.finish,o.save,o.share,src].forEach((v,j)=>{const c=r3.insertCell(); c.textContent=String(v); if(j===10)c.className='src';});});
     const ct=$('codeTb'); ct.textContent='';
     const ch=ct.insertRow(); ['코드','방문 (기기)','참가 확정'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; ch.appendChild(th);});
     const cl=iv.byCode||[];

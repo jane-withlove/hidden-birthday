@@ -33,4 +33,10 @@ async function rateLimited(req, name, limit) {
   return n > limit;
 }
 
-module.exports = { redis, noDb, readBody, rateLimited };
+// 📅 날짜별 통계 (한국 시간 기준): d:YYYY-MM-DD 해시에 항목별로 더함, 90일 뒤 자동 삭제
+const kstDay = (ms) => new Date((ms || Date.now()) + 9 * 3600 * 1000).toISOString().slice(0, 10);
+async function daily(field, n) {
+  try { const k = 'd:' + kstDay(); await redis.hincrby(k, field, n || 1); await redis.expire(k, 90 * 86400); await redis.sadd('d:days', kstDay()); } catch {}
+}
+
+module.exports = { redis, noDb, readBody, rateLimited, kstDay, daily };

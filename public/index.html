@@ -1028,6 +1028,9 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
       store.set('hb_from_v2', ref);
       api('/api/ref', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'visit', ref }) });
     }
+    // 📅 전체 방문: 같은 브라우저는 하루(한국 시간) 1번만
+    const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    if (store.get('hb_pv') !== today) { store.set('hb_pv', today); api('/api/ref', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'pv' }) }); }
   } catch {}
   window.HB_goJoin = () => {
     const b = $('btnYes'); b.scrollIntoView({ behavior:'smooth', block:'center' });

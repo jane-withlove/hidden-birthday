@@ -1,6 +1,6 @@
 // 관리자 집계: /admin.html 에서 비밀번호(ADMIN_KEY)로 조회
 const crypto = require('crypto');
-const { redis, noDb, rateLimited } = require('./_lib');
+const { redis, noDb, rateLimited, kstDay } = require('./_lib');
 // 비밀번호 비교: 길이·내용이 달라도 걸리는 시간이 같도록 (추측 공격 방지)
 const same = (a, b) => { const h = (x) => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 
@@ -24,6 +24,8 @@ module.exports = async (req, res) => {
     await redis.del('game:time', 'game:seq', 'game:owner', 'game:code', 'game:pin',
       'rsvp:total', 'rsvp:age', 'rsvp:gender', 'rsvp:cross', 'rsvp:party', 'rsvp:people', 'rsvp:lock', 'rsvp:ref', 'rsvp:ref_by',
       'guestbook', 'ref:shares', 'ref:visits', 'ref:shares_by', 'ref:visits_by');
+    for (const d of ((await redis.smembers('d:days')) || [])) await redis.del('d:' + d);
+    await redis.del('d:days');
     return res.status(200).json({ ok: true, reset: 'all' });
   }
   if (req.method === 'POST' && String(req.query && req.query.action || '') === 'resetGame') {
@@ -53,8 +55,22 @@ module.exports = async (req, res) => {
   const codes = new Set([...Object.keys(vBy || {}), ...Object.keys(rBy || {})]);
   const byCode = [...codes].map((code) => ({ code, visits: Number((vBy || {})[code] || 0), rsvp: Number((rBy || {})[code] || 0) }))
     .sort((a, b) => b.rsvp - a.rsvp || b.visits - a.visits);
+  // 📅 날짜별 통계: 기록이 있는 날 + 방명록 작성 날짜(지난 날짜도 계산)
+  const days = new Set(((await redis.smembers('d:days')) || []).map(String));
+  const gbDay = {};
+  for (const r of ((await redis.lrange('guestbook', 0, 999)) || [])) {
+    try { const e = typeof r === 'string' ? JSON.parse(r) : r; if (e && e.at) { const d = kstDay(Date.parse(e.at)); gbDay[d] = (gbDay[d] || 0) + 1; days.add(d); } } catch {}
+  }
+  const dayList = [...days].sort().reverse().slice(0, 30);
+  const dayRows = await Promise.all(dayList.map((d) => redis.hgetall('d:' + d)));
+  const daily = dayList.map((d, i) => {
+    const h = dayRows[i] || {}, n = (k) => Number(h[k] || 0), src = {}, srcR = {};
+    Object.keys(h).forEach((k) => { if (k.startsWith('v:')) src[k.slice(2)] = n(k); if (k.startsWith('r:')) srcR[k.slice(2)] = n(k); });
+    return { day: d, pv: n('pv'), rsvp: n('rsvp'), people: n('people'), gb: Math.max(n('gb'), gbDay[d] || 0), play: n('play'), finish: n('finish'), save: n('save'), share: n('share'), src, srcR };
+  });
   return res.status(200).json({
     ok: true,
+    daily,
     rsvp: { total: Number(total || 0), age: age || {}, gender: gender || {}, cross: cross || {} },
     guestbook: { total: guestTotal || 0 },
     game: { top: game, players },

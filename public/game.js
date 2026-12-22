@@ -664,6 +664,7 @@
   }
 
   function endGame(fin) {
+    if (fin) { try { fetch('/api/ref', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'fin' }) }).catch(() => {}); } catch {} }   // 📅 완주 수 집계
     state = 'over'; finished = fin;
     SND(fin ? 'fanfare' : 'crash');
     if (fin) dist = TOTAL;

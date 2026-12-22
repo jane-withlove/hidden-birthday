@@ -1,5 +1,5 @@
 // 참석 응답: 연령대·성별만 숫자로 집계 (개인 정보는 저장하지 않음)
-const { redis, noDb, readBody, rateLimited } = require('./_lib');
+const { redis, noDb, readBody, rateLimited, daily } = require('./_lib');
 
 const AGES = ['10대', '20대', '30대', '40대', '50대 이상'];
 const GENDERS = ['여성', '남성'];
@@ -30,6 +30,8 @@ module.exports = async (req, res) => {
     redis.hincrby('rsvp:cross', `${age}|${gender}`, 1),
     redis.hincrby('rsvp:party', party, 1),
     redis.incrby('rsvp:people', PARTY.indexOf(party) + 1),   // 5명 이상은 5명으로 계산
+    daily('rsvp'), daily('people', PARTY.indexOf(party) + 1),
+    /^[a-z0-9_]{4,24}$/.test(String(body.ref || '')) ? daily('r:' + String(body.ref)) : null,
     // 게임 잠금 해제를 위해 확정한 응답, 친구 초대 링크로 들어와 확정한 응답은 따로 셈
     body.via === 'game_lock' ? redis.incr('rsvp:lock') : null,
     /^[a-z0-9_]{4,24}$/.test(String(body.ref || '')) ? redis.incr('rsvp:ref') : null,

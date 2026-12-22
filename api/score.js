@@ -3,7 +3,7 @@
 // - 닉네임은 처음 쓴 기기만 사용 가능, 닉네임마다 인증코드 발급 (관리자 페이지에서만 조회)
 // - 동일 기록이면 먼저 달성한 사람이 위 (저장 순번을 함께 기록)
 const crypto = require('crypto');
-const { redis, noDb, readBody, rateLimited } = require('./_lib');
+const { redis, noDb, readBody, rateLimited, daily } = require('./_lib');
 
 // 기록 마감: 2026-12-25 11:00 (한국 시간). 이후에는 게임은 되지만 기록은 받지 않음
 const DEADLINE = Date.parse('2026-12-25T11:00:00+09:00');
@@ -71,6 +71,7 @@ module.exports = async (req, res) => {
     if (await rateLimited(req, 'start', 40)) return res.status(429).json({ ok: false, error: '잠시 후 다시 시도해 주세요.' });
     const runId = crypto.randomBytes(12).toString('hex');
     await redis.set('run:' + runId, Date.now(), { ex: 900 });
+    await daily('play');
     return res.status(200).json({ ok: true, runId });
   }
 
@@ -125,5 +126,6 @@ module.exports = async (req, res) => {
   const best = toMs(await redis.zscore(RANK, name));
   const rank = (await redis.zrank(RANK, name)) + 1;
   const players = await redis.zcard(RANK);
+  await daily('save');
   return res.status(200).json({ ok: true, rank, best, record: recordMs, players, code });
 };
