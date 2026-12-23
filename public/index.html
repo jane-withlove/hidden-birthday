@@ -161,6 +161,11 @@ input.pin::placeholder{letter-spacing:0;font-size:13px}
 .gb-list .n{font-size:12px;color:var(--cream-dim);margin-top:4px}
 .gb-empty{font-size:13.5px;color:var(--cream-dim);text-align:center;margin-top:14px}
 .demo{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:30;font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.6);color:var(--gold-hi);display:none}
+.gband{display:block;width:calc(100% + 8px);margin:-6px -4px 18px;padding:10px 14px;border:0;border-radius:999px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;letter-spacing:-.01em;color:#5a1210;background:linear-gradient(100deg,#d9b25c,#f6de97 45%,#e8c46e 60%,#c9a24e);background-size:200% 100%;box-shadow:0 6px 16px rgba(158,36,34,.18);animation:gbShine 3.2s linear infinite;position:relative;z-index:2}
+.gband b{margin-left:4px;font-size:12px}
+@keyframes gbShine{to{background-position:-200% 0}}
+.gjump{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;padding:13px 22px;border:0;border-radius:999px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:#9E2422;box-shadow:0 10px 26px rgba(0,0,0,.35),0 0 0 2px #f6de97;white-space:nowrap;cursor:pointer}
+.gjump[hidden]{display:none}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .8s ease, transform .8s ease}
 .reveal.in{opacity:1;transform:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -544,11 +549,13 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
 </svg>
 
 <!-- 2. 초대장 -->
+<button class="gjump" id="gJump" type="button" hidden data-i18n="gJump">🏃 초대받은 게임 바로 하기</button>
 <main id="invite" aria-live="polite">
   <article class="card paper">
     <div class="frame"></div><div class="frame2"></div>
     <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
 
+    <button class="gband" id="gBand" type="button" data-i18n="gBand">🎁 1등 선물 · 달리기 게임 <b>▶</b></button>
     <img class="logo reveal" src="assets/logo_card.webp" alt="THE HIDDEN BIRTHDAY">
     <div class="cake-box reveal"><div class="flicker"></div><img src="assets/cake.webp" alt="촛불이 켜진 빨간 크리스마스 케이크"></div>
 
@@ -836,6 +843,15 @@ html[lang="en"] .g-rules li>span:last-child{white-space:normal}
     }, 2100);
   }
   seal.addEventListener('click', openInvite);
+  // 🎁 게임 진입: 카드 맨 위 띠 배너, 초대 링크로 온 사람에겐 하단 바로가기 버튼
+  const toGame = () => { const g = $('gameOpen'); g.scrollIntoView({ behavior:'smooth', block:'center' }); g.classList.remove('pulse'); void g.offsetWidth; g.classList.add('pulse'); };
+  $('gBand').addEventListener('click', toGame);
+  if (/[?&]ref=/.test(location.search)) {
+    const gj = $('gJump'); gj.addEventListener('click', () => { gj.hidden = true; toGame(); });
+    const showJ = () => { gj.hidden = false; };
+    if ($('invite').classList.contains('show')) showJ(); else seal.addEventListener('click', () => setTimeout(showJ, 2600), { once: true });
+    try { new IntersectionObserver((es) => { if (es[0].isIntersecting) gj.hidden = true; }, { threshold: .5 }).observe($('gameOpen')); } catch {}
+  }
 
   // ---------- 서버 연결 (없으면 미리보기 모드) ----------
   let demo = false; const demoGb = []; const demoRank = []; const demoOwner = {}; const demoCode = {}; const demoRuns = {}; let demoSeq = 0;

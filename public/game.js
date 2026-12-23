@@ -10,7 +10,7 @@
   const ANGEL_NEED = 4, ANGEL_MAX = 3;
   const FLY_T = 2, FLY_MUL = 1.7;        // 날개 비행: 2초 무적 + 1.7배
   const CHEER_T = 3, CHEER_MUL = 1.3;    // 응원단: 3초 1.3배 + 선물 자석
-  const DJ_MAX = 3, DJ_T = 5, PED_N = 10, PED_SEC = .2, MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
+  const DJ_MAX = 3, DJ_T = 3, PED_N = 10, PED_SEC = .2, MASTER_SEC = .5, PERF_SEC = .1, GRACE_T = 1, TEMPT_SEC = 2;                   // 유혹 미끼를 밟으면 기록 +2초
   const DEVIL_V = 5.5;                   // 돌발 악마가 달려오는 속도(m/s)
   const GIFT_SEC = .3, MAX_GIFTS = 12, MAX_BOOSTS = 10; // 🎁 선물 하나당 기록 -0.3초
 
@@ -503,7 +503,7 @@
     helpers.forEach(h => scene.remove(h.g));
     peds.forEach(p => scene.remove(p.g));
     pops.forEach(p => scene.remove(p.pts)); obstacles = []; giftsArr = []; pops = []; baits = []; helpers = []; peds = []; pyHist = [];
-    let x = 15, nG = 0, nB = 0;
+    let x = 30, nG = 0, nB = 0;   // 처음 30m는 장애물 없는 연습 구간
     const place = (k, x, sec) => {
       const def = OB[k], m = def.make(); m.position.set(x, 0, .1); if (k === 'pigeon') m.rotation.y = Math.PI;
       m.traverse(o => { if (o.isMesh) o.castShadow = true; });
@@ -526,7 +526,7 @@
       } else place(pool[(R() * pool.length) | 0], x, sec);
       // 연속 점프 구간: 작은 장애물 2개가 붙어서 나옴 (교차로부터, 뒤로 갈수록 자주)
       let pair = false;
-      if (x > 50 && obstacles[obstacles.length - 1].w <= .8 && !obstacles[obstacles.length - 1].devil && R() < .22 + prog * .35) { x += 1.8; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
+      if (x > 120 && obstacles[obstacles.length - 1].w <= .8 && !obstacles[obstacles.length - 1].devil && R() < .22 + prog * .35) { x += 1.8; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
       const gap = 8.8 - prog * 2.0 + R() * 2.2 + (pair ? 2.5 : 0);   // 8.8~11m → 6.8~9m 로 점점 좁아짐 (연속 구간 뒤엔 숨 돌릴 틈)
       // 장애물 사이: ⚡부스터(바닥) 또는 🎁선물(공중) 중 하나
       const r = R(), mid = x + gap * .5;
