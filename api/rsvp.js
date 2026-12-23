@@ -23,6 +23,10 @@ module.exports = async (req, res) => {
   if (!AGES.includes(age) || !GENDERS.includes(gender) || !PARTY.includes(party)) {
     return res.status(400).json({ ok: false, error: '연령대, 성별, 방문 인원을 골라 주세요.' });
   }
+  // 중복 막기: 같은 연결(IP)에서 같은 응답이 10분 안에 다시 오면 저장된 것으로 답하고 세지 않음
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const fresh = await redis.set(`dup:rsvp:${ip}:${age}|${gender}|${party}`, 1, { nx: true, ex: 600 });
+  if (!fresh) return res.status(200).json({ ok: true, dup: true });
   await Promise.all([
     redis.incr('rsvp:total'),
     redis.hincrby('rsvp:age', age, 1),
