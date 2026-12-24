@@ -526,8 +526,8 @@
       } else place(pool[(R() * pool.length) | 0], x, sec);
       // 연속 점프 구간: 작은 장애물 2개가 붙어서 나옴 (교차로부터, 뒤로 갈수록 자주)
       let pair = false;
-      if (x > 120 && obstacles[obstacles.length - 1].w <= .8 && !obstacles[obstacles.length - 1].devil && R() < .22 + prog * .35) { x += 1.8; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
-      const gap = 8.8 - prog * 2.0 + R() * 2.2 + (pair ? 2.5 : 0);   // 8.8~11m → 6.8~9m 로 점점 좁아짐 (연속 구간 뒤엔 숨 돌릴 틈)
+      if (false && x > 120 && obstacles[obstacles.length - 1].w <= .8 && !obstacles[obstacles.length - 1].devil && R() < .22 + prog * .35) { x += 1.8; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
+      const gap = (8.8 - prog * 2.0 + R() * 2.2) * 1.2;   // 간격 20% 넓힘: 10.6~13.2m → 8.2~10.8m, 연속 장애물 없음
       // 장애물 사이: ⚡부스터(바닥) 또는 🎁선물(공중) 중 하나
       const r = R(), mid = x + gap * .5;
       if (r < .38 && nB < MAX_BOOSTS) { addItem('boost', mid, .62); nB++; }
