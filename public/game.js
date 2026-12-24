@@ -523,7 +523,7 @@
         const k = plan.shift().k;
         if (k === 'tempt') addBait(x);
         else addDevil(k, x);
-      } else place(pool[(R() * pool.length) | 0], x, sec);
+      } else { const k = pool[(R() * pool.length) | 0]; if (k !== 'pigeon') place(k, x, sec); }   // 🕊️ 비둘기는 뺌 (그 자리는 빈 길)
       // 연속 점프 구간: 작은 장애물 2개가 붙어서 나옴 (교차로부터, 뒤로 갈수록 자주)
       let pair = false;
       if (false && x > 120 && obstacles[obstacles.length - 1].w <= .8 && !obstacles[obstacles.length - 1].devil && R() < .22 + prog * .35) { x += 1.8; place(R() < .5 ? 'cone' : 'bollard', x, sec); pair = true; }
