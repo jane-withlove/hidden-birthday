@@ -30,6 +30,7 @@ th{background:#2c0a0a}
 .note{font-size:12px;opacity:.65;margin-top:22px;line-height:1.6}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table.day{font-size:12.5px;white-space:nowrap}
+table.day tr.tot td{background:#3a1410;color:#E8C46E;font-weight:700}
 table.day td.src{text-align:left;white-space:normal;min-width:140px;font-size:11.5px;opacity:.9}
 .dchart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 4px 0;border-bottom:1px solid rgba(232,196,110,.35);margin-bottom:4px;overflow-x:auto}
 .dcol{flex:1;min-width:34px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10.5px}
@@ -58,7 +59,7 @@ table.day td.src{text-align:left;white-space:normal;min-width:140px;font-size:11
     <p class="legend"><i style="background:#E8C46E"></i>방문<i style="background:#ff8a7a"></i>참가 확정 (최근 14일)</p>
     <div class="dchart" id="dChart"></div>
     <div class="tscroll"><table id="dayTb" class="day"></table></div>
-    <p class="note" style="margin-top:6px">방문은 같은 브라우저를 하루 1번만 세요. 전환율 = 참가 확정 ÷ 방문. 방문·게임·공유는 12/22부터, 방명록은 처음부터 날짜별로 보여요. 유입 경로는 그날 처음 들어온 코드 기준이고, 괄호 안은 그 코드로 들어와 참가 확정한 수예요.</p>
+    <p class="note" style="margin-top:6px">방문은 같은 브라우저를 하루 1번만 세요. 전환율 = 참가 확정 ÷ 방문. 방문·게임·공유는 12/22부터, 방명록은 처음부터 날짜별로 보여요. 맨 위 '누적' 줄은 표에 있는 날짜(최근 30일)를 모두 더한 값이에요. 유입 경로는 그날 처음 들어온 코드 기준이고, 괄호 안은 그 코드로 들어와 참가 확정한 수예요.</p>
     <h2>🔁 친구 초대 · 게임 잠금</h2>
     <div class="kpis">
       <div class="kpi"><b id="kShare">0</b><span>초대 공유 버튼</span></div>
@@ -120,6 +121,13 @@ async function load(){
     const dt=$('dayTb'); dt.textContent='';
     const dh=dt.insertRow(); ['날짜','방문','참가 확정','예상 인원','전환율','방명록','게임 시작','완주','기록 저장','공유','유입 경로'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; dh.appendChild(th);});
     if(!dl.length){const r3=dt.insertRow(); const c=r3.insertCell(); c.colSpan=11; c.textContent='아직 기록이 없어요';}
+    // 누적(합계) 줄
+    if(dl.length){const T={day:'누적',pv:0,rsvp:0,people:0,gb:0,play:0,finish:0,save:0,share:0,src:{},srcR:{}};
+      dl.forEach(o=>{['pv','rsvp','people','gb','play','finish','save','share'].forEach(k=>T[k]+=o[k]||0);
+        Object.keys(o.src||{}).forEach(k=>T.src[k]=(T.src[k]||0)+o.src[k]); Object.keys(o.srcR||{}).forEach(k=>T.srcR[k]=(T.srcR[k]||0)+o.srcR[k]);});
+      const rT=dt.insertRow(); rT.className='tot';
+      const srcT=Object.keys(Object.assign({},T.src,T.srcR)).sort((a,b)=>(T.src[b]||0)-(T.src[a]||0)).map(k=>k+' '+(T.src[k]||0)+(T.srcR[k]?'('+T.srcR[k]+')':'')).join(' · ')||'-';
+      ['누적',T.pv,T.rsvp,T.people,T.pv?Math.round(T.rsvp/T.pv*1000)/10+'%':'-',T.gb,T.play,T.finish,T.save,T.share,srcT].forEach((v,j)=>{const c=rT.insertCell(); c.textContent=String(v); if(j===10)c.className='src';});}
     dl.forEach(o=>{const r3=dt.insertRow();
       const src=Object.keys(Object.assign({},o.src,o.srcR)).sort((a,b)=>(o.src[b]||0)-(o.src[a]||0)).map(k=>k+' '+(o.src[k]||0)+((o.srcR||{})[k]?'('+o.srcR[k]+')':'')).join(' · ')||'-';
       [o.day.slice(5).replace('-','/'),o.pv,o.rsvp,o.people,o.pv?Math.round(o.rsvp/o.pv*1000)/10+'%':'-',o.gb,o.play,o.finish,o.save,o.share,src].forEach((v,j)=>{const c=r3.insertCell(); c.textContent=String(v); if(j===10)c.className='src';});});
