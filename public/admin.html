@@ -28,6 +28,22 @@ table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
 th,td{border:1px solid rgba(232,196,110,.25);padding:8px;text-align:center}
 th{background:#2c0a0a}
 .note{font-size:12px;opacity:.65;margin-top:22px;line-height:1.6}
+.dash{background:linear-gradient(180deg,#2c0a0a,#1d0606);border:1px solid rgba(232,196,110,.55);border-radius:16px;padding:18px 16px 14px;margin:22px 0 8px}
+.dash .dh{margin:0 0 12px;font-size:17px;color:#E8C46E;opacity:1}
+.dash h3{font-size:13.5px;margin:18px 0 8px;opacity:.9}
+.dk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dk div{background:rgba(232,196,110,.08);border:1px solid rgba(232,196,110,.3);border-radius:10px;padding:10px}
+.dk b{display:block;font-size:24px;color:#E8C46E;font-variant-numeric:tabular-nums}
+.dk span{font-size:11.5px;opacity:.8}.dk small{display:block;font-size:10.5px;opacity:.55;margin-top:2px}
+.fn{display:grid;grid-template-columns:86px 1fr 92px;gap:8px;align-items:center;margin:6px 0;font-size:12.5px}
+.fn .bar i{background:#E8C46E}.fn .bar i.r{background:#ff8a7a}
+.dt{font-size:12.5px;white-space:nowrap}.dt td:first-child{text-align:left}
+.dt .mini{display:inline-block;height:8px;border-radius:4px;background:#E8C46E;vertical-align:middle;margin-right:6px}
+.dt tr.best td{background:rgba(232,196,110,.12);font-weight:700}
+.dg2{display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px}
+@media(min-width:520px){.dg2{grid-template-columns:repeat(3,1fr)}.dk{grid-template-columns:repeat(6,1fr)}}
+.dbox{background:rgba(232,196,110,.06);border:1px solid rgba(232,196,110,.25);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.7}
+.dbox h3{margin:0 0 4px}.dbox b{color:#E8C46E}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table.day{font-size:12.5px;white-space:nowrap}
 table.day tr.tot td{background:#3a1410;color:#E8C46E;font-weight:700}
@@ -50,6 +66,19 @@ table.day td.src{text-align:left;white-space:normal;min-width:140px;font-size:11
   </div>
   <p class="err" id="err"></p>
   <div id="out" hidden>
+    <section class="dash" id="dash">
+      <h2 class="dh">📊 누적 대시보드</h2>
+      <div class="dk" id="dK"></div>
+      <h3>퍼널</h3><div id="dFun"></div>
+      <h3>채널별 유입</h3><div class="tscroll"><table id="dCh" class="dt"></table></div>
+      <h3>메타 광고 소재별 (참석 응답 순)</h3><div class="tscroll"><table id="dAd" class="dt"></table></div>
+      <div class="dg2">
+        <div class="dbox"><h3>친구 초대</h3><div id="dInv"></div></div>
+        <div class="dbox"><h3>참석자 구성</h3><div id="dWho"></div></div>
+        <div class="dbox"><h3>게임</h3><div id="dGame"></div></div>
+      </div>
+      <p class="note" id="dNote"></p>
+    </section>
     <div class="kpis">
       <div class="kpi"><b id="kTotal">0</b><span>참석 응답 (예)</span></div>
       <div class="kpi"><b id="kPeople">0</b><span>예상 방문 인원 (본인 포함)</span></div>
@@ -112,6 +141,40 @@ async function load(){
     bars($('ages'),AGES,d.rsvp.age,t); bars($('genders'),GENDERS,d.rsvp.gender,t);
     const pc=(d.party&&d.party.counts)||{}; bars($('party'),PARTY,pc,PARTY.reduce((n,k)=>n+Number(pc[k]||0),0)); $('kPeople').textContent=(d.party&&d.party.people)||0;
     const iv=d.invite||{}; $('kShare').textContent=iv.shares||0; $('kVisit').textContent=iv.visits||0; $('kRefRsvp').textContent=iv.refRsvp||0; $('kLock').textContent=iv.lockRsvp||0;
+    // 📊 누적 대시보드
+    (function(){
+      const ADS={mreelspaid_1:'포스터',mreelspaid_2:'줄자',mreelspaid_3:'커팅',mreelspaid_4:'산타',mreelspaid_5:'영상통화',mreelspaid_6:'축전',mreelspaid_7:'포스트잇',mreelspaid_8:'게임'};
+      const chOf=c=>/^mreelspaid_/.test(c)||c==='metapaid'?'메타 광고':c==='igprofil'?'인스타 프로필':/^angefm/.test(c)?'기타':/^[a-z0-9]{8}$/.test(c)?'친구 초대':'기타';
+      const pct=(a,b)=>b?(Math.round(a/b*1000)/10)+'%':'-', N=v=>Number(v||0).toLocaleString();
+      const dl=d.daily||[], sum=k=>dl.reduce((n,o)=>n+(o[k]||0),0);
+      const pv=sum('pv'), play=sum('play'), fin=sum('finish'), sav=sum('save');
+      const rs=d.rsvp.total||0, ppl=(d.party&&d.party.people)||0, gb=d.guestbook.total||0, iv=d.invite||{};
+      const K=$('dK'); K.innerHTML='';
+      [[N(pv),'총 방문','12/22부터 · 하루 1회/브라우저'],[N(rs),'참석 응답',''],[N(ppl),'예상 방문 인원','본인 포함'],[pct(rs,pv),'전환율','참석 응답 ÷ 방문'],[N(gb),'방명록',''],[N(fin),'게임 완주','시작 '+N(play)+'판']]
+        .forEach(([v,l,s2])=>{const e=document.createElement('div'); e.innerHTML='<b></b><span></span><small></small>'; e.children[0].textContent=v; e.children[1].textContent=l; e.children[2].textContent=s2; K.appendChild(e);});
+      const F=$('dFun'); F.innerHTML='';
+      const fr=(l,v,base,prev,red)=>{const e=document.createElement('div'); e.className='fn'; e.innerHTML='<span></span><div class="bar"><i></i></div><span class="num"></span>';
+        e.children[0].textContent=l; const i=e.querySelector('i'); i.style.width=(base?Math.min(100,v/base*100):0)+'%'; if(red)i.className='r';
+        e.children[2].textContent=N(v)+(prev!=null?' ('+pct(v,prev)+')':''); F.appendChild(e);};
+      fr('방문',pv,pv,null); fr('참석 응답',rs,pv,pv,true); fr('게임 시작',play,Math.max(pv,play),pv); fr('완주',fin,Math.max(pv,play),play); fr('기록 저장',sav,Math.max(pv,play),fin);
+      const bc=iv.byCode||[], ch={}; let cv=0, cr=0;
+      bc.forEach(o=>{const k=chOf(o.code); ch[k]=ch[k]||{v:0,r:0}; ch[k].v+=o.visits; ch[k].r+=o.rsvp; cv+=o.visits; cr+=o.rsvp;});
+      ch['직접 방문 (코드 없음)']={v:Math.max(0,pv-cv),r:Math.max(0,rs-cr)};
+      const CT=$('dCh'); CT.textContent=''; const ch1=CT.insertRow(); ['채널','방문','참석 응답','전환율','응답 비중'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; ch1.appendChild(th);});
+      const rows=Object.entries(ch).sort((a,b)=>b[1].r-a[1].r||b[1].v-a[1].v);
+      rows.forEach(([k,o],i)=>{const tr=CT.insertRow(); if(i===0&&o.r)tr.className='best'; [k,N(o.v),N(o.r),pct(o.r,o.v),''].forEach((v,j)=>{const c=tr.insertCell(); if(j===4){const m=document.createElement('span'); m.className='mini'; m.style.width=(rs?Math.round(o.r/rs*60):0)+'px'; c.append(m,pct(o.r,rs));} else c.textContent=v;});});
+      const AT=$('dAd'); AT.textContent=''; const ah=AT.insertRow(); ['소재','방문','참석 응답','전환율'].forEach(x=>{const th=document.createElement('th'); th.textContent=x; ah.appendChild(th);});
+      const ads=Object.keys(ADS).map(c=>{const o=bc.find(b=>b.code===c)||{visits:0,rsvp:0}; return {n:ADS[c]+' ('+c.replace('mreelspaid_','#')+')',v:o.visits,r:o.rsvp};});
+      const mp=bc.find(b=>b.code==='metapaid'); if(mp) ads.push({n:'짧은 주소 /mpaid',v:mp.visits,r:mp.rsvp});
+      ads.sort((a,b)=>b.r-a.r||b.v-a.v).forEach((o,i)=>{const tr=AT.insertRow(); if(i===0&&o.r)tr.className='best'; [(i<3&&o.r?['🥇','🥈','🥉'][i]+' ':'')+o.n,N(o.v),N(o.r),pct(o.r,o.v)].forEach(v=>{tr.insertCell().textContent=v;});});
+      $('dInv').innerHTML=''; [['공유 버튼',iv.shares],['초대 링크 방문',ch['친구 초대']?ch['친구 초대'].v:0],['초대로 참석 응답',ch['친구 초대']?ch['친구 초대'].r:0],['게임 잠금에서 응답',iv.lockRsvp]].forEach(([l,v])=>{const p2=document.createElement('div'); p2.innerHTML='<span></span> <b></b>'; p2.children[0].textContent=l; p2.children[1].textContent=N(v); $('dInv').appendChild(p2);});
+      const top=(obj)=>Object.entries(obj||{}).sort((a,b)=>b[1]-a[1])[0]; const ta=top(d.rsvp.age), g=d.rsvp.gender||{};
+      const W=$('dWho'); W.innerHTML='';
+      [['가장 많은 연령',ta?ta[0]+' ('+pct(ta[1],rs)+')':'-'],['성별','여 '+pct(Number(g['여성']||0),rs)+' · 남 '+pct(Number(g['남성']||0),rs)],['평균 일행',rs?(Math.round(ppl/rs*10)/10)+'명':'-']].forEach(([l,v])=>{const p2=document.createElement('div'); p2.innerHTML='<span></span> <b></b>'; p2.children[0].textContent=l; p2.children[1].textContent=v; W.appendChild(p2);});
+      const G=$('dGame'); G.innerHTML=''; const t1=(d.game&&d.game.top||[])[0];
+      [['기록 저장한 사람',N(d.game&&d.game.players)+'명'],['1등',t1?t1.name+' · '+fmtMs(t1.ms):'-'],['완주율',pct(fin,play)]].forEach(([l,v])=>{const p2=document.createElement('div'); p2.innerHTML='<span></span> <b></b>'; p2.children[0].textContent=l; p2.children[1].textContent=v; G.appendChild(p2);});
+      $('dNote').textContent='채널·소재별 숫자는 처음 들어온 코드 기준 누적이에요(같은 브라우저는 첫 코드 1개만). 코드별 참석 응답은 12/21부터, 방문·게임은 12/22부터 집계돼요. 직접 방문은 전체 방문에서 코드 유입을 뺀 추정치예요. angefm 등 모르는 코드는 기타로 묶었어요.';
+    })();
     // 📅 날짜별
     const dl=d.daily||[], ch2=$('dChart'); ch2.textContent='';
     const mx=Math.max(1,...dl.map(o=>Math.max(o.pv,o.rsvp)));
